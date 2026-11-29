@@ -21,6 +21,9 @@ $aVenir     = array_filter($matchs, fn($m) => $m['date_match'] > $now && $m['res
 $sansResult = array_filter($matchs, fn($m) => $m['date_match'] <= $now && $m['resultat_victoire'] === null);
 $termines   = array_filter($matchs, fn($m) => $m['resultat_victoire'] !== null);
 
+// Le match le plus proche en premier (requête en DESC pour les autres groupes).
+usort($aVenir, fn($a, $b) => strcmp($a['date_match'], $b['date_match']));
+
 function fmt_date(string $d): string {
     $ts = strtotime($d);
     $jours = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
