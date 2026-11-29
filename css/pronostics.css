@@ -833,4 +833,26 @@
     .prono-card--done .prono-vote-counts {
         order: 4;
     }
+
+    /* Carte admin "Terminés" : la ligne (titre + méta + badge + bouton)
+       passait en nowrap et dépassait l'écran en mobile faute d'espace
+       pour tout tenir sur une seule ligne. */
+    .admin-match-item--inline {
+        flex-wrap: wrap;
+    }
+
+    .admin-match-item--inline .admin-match-title {
+        flex-basis: 100%;
+    }
+
+    .admin-match-item--inline .admin-match-meta-inline {
+        flex-basis: 100%;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: initial;
+    }
+
+    .admin-match-item--inline .btn-sm--edit {
+        margin-left: auto;
+    }
 }
