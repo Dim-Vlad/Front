@@ -9,7 +9,7 @@ if (!is_logged_in()) {
 
 try {
     $rows = get_pdo()->query(
-        'SELECT id, titre, created_at FROM newsletters ORDER BY created_at DESC, id DESC LIMIT 100'
+        "SELECT id, titre, created_at FROM newsletters WHERE statut = 'envoyee' ORDER BY created_at DESC, id DESC LIMIT 100"
     )->fetchAll(PDO::FETCH_ASSOC);
     ob_end_clean(); echo json_encode(['success' => true, 'editions' => $rows]);
 } catch (Exception $e) {

@@ -164,6 +164,40 @@ function nl_build_html(array $c, array $events, array $club, string $unsubUrl, s
 </body></html>';
 }
 
+// Envoie une édition (contenu déjà résolu) à tous les abonnés actifs.
+// Partagé par l'envoi immédiat et l'envoi programmé.
+function nl_dispatch(PDO $pdo, array $content): array {
+    $club   = nl_club_info($pdo);
+    $events = $content['show_events'] ? nl_upcoming_events($pdo) : [];
+
+    $destinataires = $pdo->query(
+        'SELECT id, username, prenom, newsletter_token FROM users WHERE actif = 1 AND newsletter = 1'
+    )->fetchAll(PDO::FETCH_ASSOC);
+
+    $headers = nl_mail_headers();
+
+    $envoyes = 0;
+    $ignores = 0;
+    foreach ($destinataires as $u) {
+        $email = filter_var($u['username'], FILTER_VALIDATE_EMAIL);
+        if (!$email) { $ignores++; continue; }
+
+        if (empty($u['newsletter_token'])) {
+            $token = bin2hex(random_bytes(16));
+            $pdo->prepare('UPDATE users SET newsletter_token = ? WHERE id = ?')->execute([$token, $u['id']]);
+            $u['newsletter_token'] = $token;
+        }
+
+        $unsub = NL_BASE_URL . '/php/newsletter/desabonner.php?t=' . urlencode($u['newsletter_token']);
+        $html  = nl_build_html($content, $events, $club, $unsub, (string)($u['prenom'] ?? ''));
+
+        if (@mail($email, nl_mail_subject($content['titre']), $html, $headers)) $envoyes++;
+        else $ignores++;
+    }
+
+    return ['envoyes' => $envoyes, 'ignores' => $ignores, 'events' => $events, 'club' => $club];
+}
+
 // En-têtes d'envoi : expéditeur affiché « Volley Ball Ollioulais », adresse technique du domaine
 function nl_mail_headers(): string {
     return "From: \"Volley Ball Ollioulais\" <no-reply@volleyballollioulais.fr>\r\n"

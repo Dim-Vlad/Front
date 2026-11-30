@@ -89,6 +89,24 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
         .nl-picker-item:hover, .nl-picker-item:focus-visible { border-color: var(--secondary-color); outline: none; }
         .nl-picker-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .nl-picker-empty { color: #888; font-style: italic; padding: 1rem; }
+        .badge--brouillon { background: #eceff1; color: #455a64; }
+        .badge--programmee { background: #e3f2fd; color: #1565c0; }
+        #nl-drafts-table .nl-btn { padding: .35rem .7rem; font-size: .78rem; margin: .15rem; }
+        .nl-schedule-box {
+            display: flex; flex-direction: column; gap: .5rem;
+            margin: .3rem 0 1rem; padding: .9rem 1rem;
+            border: 1.5px dashed var(--secondary-color);
+            border-radius: 9px; background: #f4f8f4;
+        }
+        .nl-schedule-box label { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--secondary-color); }
+        .nl-schedule-box input[type="datetime-local"] {
+            width: 100%; max-width: 280px; padding: .5rem .65rem; border: 1.5px solid #c7d6c7; border-radius: 7px;
+            font: inherit; font-size: .9rem; background: #fff; color: #222; box-sizing: border-box;
+        }
+        .nl-schedule-box .nl-hint { margin: 0; }
+        @media (max-width: 600px) {
+            .nl-schedule-box input[type="datetime-local"] { max-width: 100%; }
+        }
     </style>
 </head>
 <body>
@@ -112,11 +130,23 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
             <p class="nl-count"><strong><?= $nbDestinataires ?></strong> adhérent<?= $nbDestinataires > 1 ? 's' : '' ?> abonné<?= $nbDestinataires > 1 ? 's' : '' ?> recevront cette édition.</p>
         </div>
 
+        <div class="admin-card">
+            <h2>📋 Brouillons & envois programmés</h2>
+            <p class="nl-hint" id="nl-drafts-empty">Aucun brouillon ni envoi programmé pour le moment.</p>
+            <table class="admin-table" id="nl-drafts-table" style="display:none;">
+                <thead>
+                    <tr><th>Titre</th><th>Statut</th><th>Dernière modification</th><th>Actions</th></tr>
+                </thead>
+                <tbody id="nl-drafts-tbody"></tbody>
+            </table>
+        </div>
+
         <div class="nl-grid">
 
             <div class="admin-card">
                 <h2>Contenu</h2>
                 <form id="nl-form">
+                    <input type="hidden" id="nl-id" name="id" value="">
                     <div class="nl-field">
                         <label for="nl-titre">Titre de la newsletter</label>
                         <input type="text" id="nl-titre" name="titre" maxlength="150" placeholder="Ex : Les nouvelles du VBO — octobre 2026" required>
@@ -160,9 +190,17 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
                         Ajouter la liste des prochains événements
                     </label>
 
+                    <div class="nl-schedule-box" id="nl-schedule-field" style="display:none;">
+                        <label for="nl-scheduled-at">📅 Date et heure d'envoi</label>
+                        <input type="datetime-local" id="nl-scheduled-at" name="scheduled_at">
+                        <p class="nl-hint">L'édition sera envoyée automatiquement à cette date, sans action supplémentaire de votre part.</p>
+                    </div>
+
                     <div class="nl-actions">
                         <button type="button" class="nl-btn nl-btn--ghost" id="nl-preview-btn">👁 Aperçu</button>
                         <button type="button" class="nl-btn nl-btn--ghost" id="nl-test-btn">✉️ M'envoyer un test</button>
+                        <button type="button" class="nl-btn nl-btn--ghost" id="nl-draft-btn">💾 Enregistrer le brouillon</button>
+                        <button type="button" class="nl-btn nl-btn--ghost" id="nl-schedule-btn">📅 Programmer l'envoi</button>
                         <button type="button" class="nl-btn nl-btn--primary" id="nl-send-btn">📨 Envoyer à <?= $nbDestinataires ?> adhérent<?= $nbDestinataires > 1 ? 's' : '' ?></button>
                     </div>
                     <p class="nl-status" id="nl-status"></p>
@@ -202,6 +240,11 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
         const btnSend = document.getElementById('nl-send-btn');
         const frame   = document.getElementById('nl-preview');
         const nbDest  = <?= $nbDestinataires ?>;
+        const idInput = document.getElementById('nl-id');
+        const scheduleField = document.getElementById('nl-schedule-field');
+        const scheduleInput = document.getElementById('nl-scheduled-at');
+        const btnSchedule   = document.getElementById('nl-schedule-btn');
+        const btnDraft      = document.getElementById('nl-draft-btn');
 
         function setStatus(text, cls) {
             status.textContent = text;
@@ -367,6 +410,11 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
                 const json = await res.json();
                 if (!json.success) throw new Error(json.error || 'Erreur lors de l\'envoi');
                 setStatus('✓ Newsletter envoyée à ' + json.envoyes + ' adhérent(s)' + (json.ignores ? ' (' + json.ignores + ' non envoyé(s))' : '') + '.', 'ok');
+                form.reset();
+                idInput.value = '';
+                showThumb();
+                resetScheduleField();
+                loadDrafts();
             } catch (err) {
                 setStatus(err.message, 'err');
             } finally {
@@ -374,6 +422,170 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
                 btnSend.textContent = '📨 Envoyer à ' + nbDest + ' adhérent' + (nbDest > 1 ? 's' : '');
             }
         });
+
+        // ── Brouillons & envoi programmé ──
+        function resetScheduleField() {
+            scheduleField.style.display = 'none';
+            scheduleInput.value = '';
+            btnSchedule.textContent = "📅 Programmer l'envoi";
+        }
+
+        btnDraft.addEventListener('click', async () => {
+            if (!form.reportValidity()) return;
+            btnDraft.disabled = true;
+            setStatus('Enregistrement du brouillon…');
+            try {
+                const fd = new FormData(form);
+                fd.set('mode', 'brouillon');
+                const res  = await fetch('/php/newsletter/draft_save.php', { method: 'POST', body: fd });
+                const json = await res.json();
+                if (!json.success) throw new Error(json.error || 'Erreur');
+                idInput.value = json.id;
+                setStatus('✓ Brouillon enregistré.', 'ok');
+                loadDrafts();
+            } catch (err) {
+                setStatus(err.message, 'err');
+            } finally {
+                btnDraft.disabled = false;
+            }
+        });
+
+        btnSchedule.addEventListener('click', async () => {
+            if (scheduleField.style.display === 'none') {
+                scheduleField.style.display = '';
+                btnSchedule.textContent = '✅ Confirmer la programmation';
+                scheduleInput.focus();
+                return;
+            }
+            if (!form.reportValidity()) return;
+            if (!scheduleInput.value) { setStatus('Choisissez une date et une heure.', 'err'); return; }
+            btnSchedule.disabled = true;
+            setStatus('Programmation en cours…');
+            try {
+                const fd = new FormData(form);
+                fd.set('mode', 'programmee');
+                const res  = await fetch('/php/newsletter/draft_save.php', { method: 'POST', body: fd });
+                const json = await res.json();
+                if (!json.success) throw new Error(json.error || 'Erreur');
+                idInput.value = json.id;
+                setStatus('✓ Envoi programmé.', 'ok');
+                resetScheduleField();
+                loadDrafts();
+            } catch (err) {
+                setStatus(err.message, 'err');
+            } finally {
+                btnSchedule.disabled = false;
+            }
+        });
+
+        function escapeHtml(s) {
+            const div = document.createElement('div');
+            div.textContent = s || '';
+            return div.innerHTML;
+        }
+
+        function fmtDate(s) {
+            if (!s) return '';
+            const d = new Date(s.replace(' ', 'T'));
+            if (isNaN(d.getTime())) return s;
+            return d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+
+        const draftsTable = document.getElementById('nl-drafts-table');
+        const draftsEmpty = document.getElementById('nl-drafts-empty');
+        const draftsTbody = document.getElementById('nl-drafts-tbody');
+
+        async function loadDraftIntoForm(id) {
+            setStatus('Chargement…');
+            try {
+                const res  = await fetch('/php/newsletter/draft_load.php?id=' + encodeURIComponent(id));
+                const json = await res.json();
+                if (!json.success) throw new Error(json.error || 'Erreur');
+                const c = json.content || {};
+                idInput.value = json.id;
+                form.titre.value = c.titre || '';
+                form.intro.value = c.intro || '';
+                form.une_titre.value = c.une_titre || '';
+                form.une_texte.value = c.une_texte || '';
+                form.une_image.value = c.une_image || '';
+                form.show_events.checked = !!c.show_events;
+                showThumb();
+                if (json.statut === 'programmee' && json.scheduled_at) {
+                    scheduleField.style.display = '';
+                    btnSchedule.textContent = '✅ Confirmer la programmation';
+                    scheduleInput.value = json.scheduled_at.slice(0, 16).replace(' ', 'T');
+                } else {
+                    resetScheduleField();
+                }
+                setStatus('✓ Brouillon chargé dans le formulaire.', 'ok');
+                form.scrollIntoView({ behavior: 'smooth' });
+            } catch (err) {
+                setStatus(err.message, 'err');
+            }
+        }
+
+        async function deleteDraft(id) {
+            if (!confirm('Supprimer ce brouillon ?')) return;
+            try {
+                const fd = new FormData();
+                fd.set('id', id);
+                const res  = await fetch('/php/newsletter/draft_delete.php', { method: 'POST', body: fd });
+                const json = await res.json();
+                if (!json.success) throw new Error(json.error || 'Erreur');
+                if (idInput.value === String(id)) idInput.value = '';
+                loadDrafts();
+            } catch (err) {
+                setStatus(err.message, 'err');
+            }
+        }
+
+        async function loadDrafts() {
+            try {
+                const res  = await fetch('/php/newsletter/drafts_list.php');
+                const json = await res.json();
+                if (!json.success) throw new Error(json.error || 'Erreur');
+                const items = json.items || [];
+                if (items.length === 0) {
+                    draftsTable.style.display = 'none';
+                    draftsEmpty.style.display = '';
+                    return;
+                }
+                draftsEmpty.style.display = 'none';
+                draftsTable.style.display = '';
+                draftsTbody.innerHTML = '';
+                items.forEach(it => {
+                    const tr = document.createElement('tr');
+                    const badge = it.statut === 'programmee'
+                        ? '<span class="badge badge--programmee">Programmée le ' + fmtDate(it.scheduled_at) + '</span>'
+                        : '<span class="badge badge--brouillon">Brouillon</span>';
+                    tr.innerHTML =
+                        '<td data-label="Titre">' + escapeHtml(it.titre) + '</td>' +
+                        '<td data-label="Statut">' + badge + '</td>' +
+                        '<td data-label="Dernière modification">' + fmtDate(it.updated_at) + '</td>' +
+                        '<td data-label="Actions"></td>';
+                    const actionsTd = tr.lastElementChild;
+                    const editBtn = document.createElement('button');
+                    editBtn.type = 'button';
+                    editBtn.className = 'nl-btn nl-btn--ghost';
+                    editBtn.textContent = '✏️ Reprendre';
+                    editBtn.addEventListener('click', () => loadDraftIntoForm(it.id));
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'nl-btn nl-btn--ghost';
+                    delBtn.textContent = '🗑 Supprimer';
+                    delBtn.addEventListener('click', () => deleteDraft(it.id));
+                    actionsTd.appendChild(editBtn);
+                    actionsTd.appendChild(delBtn);
+                    draftsTbody.appendChild(tr);
+                });
+            } catch (err) {
+                draftsEmpty.textContent = 'Impossible de charger la liste.';
+                draftsEmpty.style.display = '';
+                draftsTable.style.display = 'none';
+            }
+        }
+
+        loadDrafts();
     })();
     </script>
 </body>

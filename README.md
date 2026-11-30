@@ -199,6 +199,12 @@ php php/rgpd/purge_logs.php
 | `journal_connexions` | 90 jours |
 | `journal_activites` | 365 jours |
 
+**Envoi des newsletters programmées** (à planifier via cron, ou déclenchable manuellement par un admin depuis la page Newsletter) :
+```bash
+php php/newsletter/send_scheduled.php
+```
+À configurer dans l'espace client OVH (Hébergement → Cron) sur un intervalle court (ex. toutes les 10 minutes), sur le même principe que `purge_logs.php` ci-dessus.
+
 ---
 
 ## Variables CSS globales

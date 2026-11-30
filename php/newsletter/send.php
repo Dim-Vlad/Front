@@ -23,42 +23,24 @@ if ($content['intro'] === '' && $content['une_texte'] === '' && !$content['show_
 
 set_time_limit(0);
 
-$pdo    = get_pdo();
-$club   = nl_club_info($pdo);
-$events = $content['show_events'] ? nl_upcoming_events($pdo) : [];
+$pdo = get_pdo();
+$id  = isset($_POST['id']) && $_POST['id'] !== '' ? (int)$_POST['id'] : null;
 
-$destinataires = $pdo->query(
-    'SELECT id, username, prenom, newsletter_token FROM users WHERE actif = 1 AND newsletter = 1'
-)->fetchAll(PDO::FETCH_ASSOC);
+$result  = nl_dispatch($pdo, $content);
+$envoyes = $result['envoyes'];
+$ignores = $result['ignores'];
+$snapshot = json_encode(['content' => $content, 'events' => $result['events'], 'club' => $result['club']], JSON_UNESCAPED_UNICODE);
 
-$headers = nl_mail_headers();
-
-$envoyes = 0;
-$ignores = 0;
-foreach ($destinataires as $u) {
-    $email = filter_var($u['username'], FILTER_VALIDATE_EMAIL);
-    if (!$email) { $ignores++; continue; }
-
-    if (empty($u['newsletter_token'])) {
-        $token = bin2hex(random_bytes(16));
-        $pdo->prepare('UPDATE users SET newsletter_token = ? WHERE id = ?')->execute([$token, $u['id']]);
-        $u['newsletter_token'] = $token;
-    }
-
-    $unsub = NL_BASE_URL . '/php/newsletter/desabonner.php?t=' . urlencode($u['newsletter_token']);
-    $html  = nl_build_html($content, $events, $club, $unsub, (string)($u['prenom'] ?? ''));
-
-    if (@mail($email, nl_mail_subject($content['titre']), $html, $headers)) $envoyes++;
-    else $ignores++;
+$updated = false;
+if ($id !== null) {
+    $st = $pdo->prepare("UPDATE newsletters SET titre = ?, contenu = ?, statut = 'envoyee', nb_envois = ?, sent_at = NOW() WHERE id = ? AND statut IN ('brouillon', 'programmee')");
+    $st->execute([$content['titre'], $snapshot, $envoyes, $id]);
+    $updated = $st->rowCount() > 0;
 }
-
-$pdo->prepare('INSERT INTO newsletters (titre, contenu, nb_envois, created_by) VALUES (?, ?, ?, ?)')
-    ->execute([
-        $content['titre'],
-        json_encode(['content' => $content, 'events' => $events, 'club' => $club], JSON_UNESCAPED_UNICODE),
-        $envoyes,
-        (int)current_user()['id'],
-    ]);
+if (!$updated) {
+    $pdo->prepare('INSERT INTO newsletters (titre, contenu, nb_envois, created_by) VALUES (?, ?, ?, ?)')
+        ->execute([$content['titre'], $snapshot, $envoyes, (int)current_user()['id']]);
+}
 
 log_activite($pdo, 'ajout', 'newsletter', "Newsletter « {$content['titre']} » envoyée à {$envoyes} destinataire(s)");
 

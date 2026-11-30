@@ -10,7 +10,7 @@ if (!is_logged_in()) {
 
 $id = (int)($_GET['id'] ?? 0);
 $pdo = get_pdo();
-$stmt = $pdo->prepare('SELECT titre, contenu, created_at FROM newsletters WHERE id = ?');
+$stmt = $pdo->prepare("SELECT titre, contenu, created_at FROM newsletters WHERE id = ? AND statut = 'envoyee'");
 $stmt->execute([$id]);
 $row = $stmt->fetch(PDO::FETCH_ASSOC);
 if (!$row) {

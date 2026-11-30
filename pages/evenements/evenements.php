@@ -25,6 +25,14 @@ try {
         if ($ev['termine']) $termines[] = $ev;
         else                $aVenir[]   = $ev;
     }
+    // Événements à venir : le plus proche en premier (date à confirmer en dernier).
+    usort($aVenir, function ($a, $b) {
+        $na = $a['date_debut'] === null;
+        $nb = $b['date_debut'] === null;
+        if ($na !== $nb) return $na ? 1 : -1;
+        if ($na) return $a['ordre'] <=> $b['ordre'];
+        return strcmp($a['date_debut'], $b['date_debut']);
+    });
 } catch (Exception $e) {}
 ?>
 <!DOCTYPE html>
