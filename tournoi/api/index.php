@@ -25,7 +25,7 @@
 //    matches.resolveConflict POST {matchId,pick|sets}    -> {ok} (admin/référent)
 //    tournaments.publicByCode  GET  ?code=&team= (public) -> {name,pools,schedule,myEntries}|null
 //    teams.verifyPhone     POST {code,team,phone} (public) -> {ok,skip?} (jamais le numéro en clair)
-//    teams.directory       GET  ?tid=                    -> {teams:[{name,phone,pool}]} (admin/référent)
+//    teams.directory       GET  ?tid=                    -> {teams:[{name,phone,captainName,pool}]} (admin/référent)
 //    referents.list        GET                           -> [rows]
 //    referents.create      POST {name,email,password}    -> {ok,id,email,name}
 //    organizers.list       GET                           -> [rows]
@@ -193,6 +193,21 @@ function ensure_team_phone_column(PDO $pdo): void {
                         AND column_name = 'phone'");
   if ((int)$st->fetchColumn() === 0) {
     $pdo->exec("ALTER TABLE vbo_teams ADD COLUMN phone VARCHAR(30) NULL");
+  }
+  $done = true;
+}
+
+// Nom et prénom du capitaine : même mécanisme que phone (ajouté après coup),
+// affiché uniquement dans teams.directory (admin/référent) — jamais exposé
+// aux capitaines via load_structure()/publicByCode, qui ne relit que name/level.
+function ensure_team_captain_name_column(PDO $pdo): void {
+  static $done = false;
+  if ($done) return;
+  $st = $pdo->query("SELECT COUNT(*) FROM information_schema.columns
+                      WHERE table_schema = DATABASE() AND table_name = 'vbo_teams'
+                        AND column_name = 'captain_name'");
+  if ((int)$st->fetchColumn() === 0) {
+    $pdo->exec("ALTER TABLE vbo_teams ADD COLUMN captain_name VARCHAR(100) NULL");
   }
   $done = true;
 }
@@ -508,14 +523,16 @@ switch ($action) {
       // Équipes
       ensure_team_phone_column($pdo);
       ensure_team_present_column($pdo);
+      ensure_team_captain_name_column($pdo);
       $teamNameToId = [];
-      $insTeam = $pdo->prepare("INSERT INTO vbo_teams (id, tournament_id, name, level, phone, present) VALUES (?,?,?,?,?,?)");
+      $insTeam = $pdo->prepare("INSERT INTO vbo_teams (id, tournament_id, name, level, phone, present, captain_name) VALUES (?,?,?,?,?,?,?)");
       foreach ($teams as $t) {
         $teid = uuid4();
         $lvl = isset($t['levelW']) ? (int)$t['levelW'] : null;
         $phone = trim((string)($t['phone'] ?? ''));
         $present = isset($t['present']) ? ((int)!!$t['present']) : 1;
-        $insTeam->execute([$teid, $tid, $t['name'] ?? '', $lvl, $phone !== '' ? $phone : null, $present]);
+        $captainName = trim((string)($t['captainName'] ?? ''));
+        $insTeam->execute([$teid, $tid, $t['name'] ?? '', $lvl, $phone !== '' ? $phone : null, $present, $captainName !== '' ? $captainName : null]);
         $teamNameToId[$t['name'] ?? ''] = $teid;
       }
       // Poules
@@ -1139,7 +1156,8 @@ switch ($action) {
     $pdo = db();
     ensure_team_phone_column($pdo);
     ensure_team_present_column($pdo);
-    $st = $pdo->prepare("SELECT t.name AS name, t.phone AS phone, t.present AS present, p.letter AS pool
+    ensure_team_captain_name_column($pdo);
+    $st = $pdo->prepare("SELECT t.name AS name, t.phone AS phone, t.present AS present, t.captain_name AS captainName, p.letter AS pool
                          FROM vbo_teams t
                          LEFT JOIN vbo_pool_teams pt ON pt.team_id = t.id
                          LEFT JOIN vbo_pools p ON p.id = pt.pool_id AND p.phase = 'brassage'

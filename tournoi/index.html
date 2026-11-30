@@ -2846,7 +2846,7 @@ function snapshotTournament(){
   return {
     config: JSON.parse(JSON.stringify(state.config)),
     gyms: GYMS.slice(0, state.config.gyms).map(g=>g.name),
-    teams: state.teams.map(t=>({name:t.name, level:t.level, phone:t.phone||'', present:t.present!==false})),
+    teams: state.teams.map(t=>({name:t.name, level:t.level, phone:t.phone||'', captainName:t.captainName||'', present:t.present!==false})),
     step: createStage,
   };
 }
@@ -2870,7 +2870,7 @@ function resumeDraft(id){
   const d=state.tournaments.find(x=>x.id===id); if(!d) return;
   Object.assign(state.config, d.config);
   (d.gyms||[]).forEach((nm,i)=>{ if(GYMS[i]) GYMS[i].name=nm; });
-  state.teams = (d.teams||[]).map(t=>({name:t.name, level:t.level, phone:t.phone||'', present:t.present!==false}));
+  state.teams = (d.teams||[]).map(t=>({name:t.name, level:t.level, phone:t.phone||'', captainName:t.captainName||'', present:t.present!==false}));
   state.currentDraftId=id;
   const st=d.step||0; createStage=st;
   if(st<=2){ wizStep=st; go('wizard'); }
@@ -2897,7 +2897,7 @@ async function launchTournament(){
         const gymsUsed=[...new Set(state.pools.map(p=>p.gym))];
         const structure={
           gyms: gymsUsed.map(gid=>({ key:gid, name:gymName(gid), position:Math.max(0,GYMS.findIndex(g=>g.id===gid)) })),
-          teams: state.teams.map(tm=>({ key:tm.name, name:tm.name, levelW:levelMeta(tm.level).w, phone:tm.phone||'', present: tm.present!==false })),
+          teams: state.teams.map(tm=>({ key:tm.name, name:tm.name, levelW:levelMeta(tm.level).w, phone:tm.phone||'', captainName:tm.captainName||'', present: tm.present!==false })),
           pools: state.pools.map(p=>({ letter:p.letter, phase:'brassage', gymKey:p.gym, court:p.court, teamKeys:p.teams.map(x=>x.t) })),
           matches: (state.schedule||[]).map(m=>({ round:m.r, time:m.time, phase:'brassage', poolKey:m.pool, gymName:m.gym, court:m.court, aKey:m.a, bKey:m.b, refKey:m.ref })),
         };
@@ -3330,7 +3330,7 @@ screens.teamsRegister = ()=>{
     <div class="card" style="background:var(--brand-soft);border:1.5px dashed var(--brand);margin-top:10px;text-align:center">
       <div style="font-size:26px;line-height:1">📂</div>
       <div style="font-weight:800;font-size:13.5px;color:var(--brand);margin-top:4px">Importer un fichier</div>
-      <div style="font-size:12px;color:var(--muted);line-height:1.5;margin:4px 0 11px">Colonnes : nom, niveau, téléphone — fichier .xlsx ou .csv, avec ou sans en-têtes.</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.5;margin:4px 0 11px">Colonnes : nom, niveau, téléphone, et nom du capitaine (ex. Nom/Prénom participant ou payeur) — fichier .xlsx ou .csv, avec ou sans en-têtes.</div>
       <input id="teamsImportFile" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importTeamsFile(this)">
       <button class="btn" style="width:100%;margin:0" onclick="document.getElementById('teamsImportFile').click()">📂 Choisir un fichier</button>
     </div>
@@ -3344,6 +3344,7 @@ screens.teamsRegister = ()=>{
         <select onchange="setLevel(${i},this.value)" style="width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:10px;padding:8px 9px;background:var(--surface);color:var(--fg);font-weight:600;font-size:13px">
           ${LEVELS.map(l=>`<option value="${l.id}" ${l.id===t.level?'selected':''}>${l.label}</option>`).join('')}
         </select>
+        <input value="${(t.captainName||'').replace(/"/g,'&quot;')}" onchange="setCaptainName(${i},this.value);this.value=state.teams[${i}].captainName" placeholder="Nom et prénom du capitaine (optionnel)" style="width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface);color:var(--fg);font-weight:600;font-size:13px;font-family:inherit">
         <input value="${(t.phone||'').replace(/"/g,'&quot;')}" onchange="setTeamPhone(${i},this.value)" type="tel" placeholder="Téléphone du capitaine (optionnel)" style="width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface);color:var(--fg);font-weight:600;font-size:13px;font-family:inherit">
       </div>
       <button onclick="removeTeam(${i})" title="Supprimer l'équipe" style="border:none;background:var(--danger-soft);color:var(--danger);width:32px;height:32px;border-radius:9px;font-size:15px;font-weight:800;cursor:pointer;flex:none">✕</button>
@@ -3377,6 +3378,15 @@ function formatPhoneFr(v){
   return d.replace(/(\d{2})(?=\d)/g,'$1 ').trim();
 }
 window.setTeamPhone=(i,v)=>{ if(state.teams[i]) state.teams[i].phone=formatPhoneFr(v); };
+window.setCaptainName=(i,v)=>{ if(state.teams[i]) state.teams[i].captainName=titleCaseTeam(v); };
+// Affichage "Prénom NOM" dans le répertoire : premier mot = prénom tel quel,
+// le reste (nom de famille, potentiellement composé) en majuscules.
+function formatCaptainDisplay(name){
+  const parts=String(name||'').trim().split(/\s+/).filter(Boolean);
+  if(!parts.length) return '';
+  const nom=parts.slice(1).join(' ');
+  return nom ? `${parts[0]} ${nom.toUpperCase()}` : parts[0];
+}
 window.removeTeam=(i)=>{
   if(state.teams.length<=2){ toast('Il faut au moins 2 équipes'); return; }
   const nm=state.teams[i].name; state.teams.splice(i,1);
@@ -3385,14 +3395,17 @@ window.removeTeam=(i)=>{
   screens.teamsRegister();
 };
 window.addTeam=()=>{
-  state.teams.push({name:'Nouvelle équipe '+(state.teams.length+1), level:'dep', phone:''});
+  state.teams.push({name:'Nouvelle équipe '+(state.teams.length+1), level:'dep', phone:'', captainName:''});
   state.config.teams=state.teams.length;
   screens.teamsRegister();
 };
 // Import .xlsx/.csv : devine la colonne nom/niveau/téléphone par en-tête
 // (fr/en, insensible à la casse) ; sans en-tête reconnue, suppose l'ordre
 // nom, niveau, téléphone. Le niveau est reconnu par id ('dep') ou libellé
-// ('Départ./Loisirs', 'Départ', etc.) ; à défaut, reste 'dep'.
+// ('Départ./Loisirs', 'Départ', etc.) ; à défaut, reste 'dep'. Le nom du
+// capitaine est reconnu via une colonne « Capitaine », « 1er joueur nom et
+// prénom », ou les paires « Nom/Prénom participant » ou « Nom/Prénom payeur »
+// (export type HelloAsso), dans cet ordre de priorité.
 window.importTeamsFile=(input)=>{
   const file=input.files && input.files[0]; if(!file) return;
   const reader=new FileReader();
@@ -3412,14 +3425,40 @@ window.importTeamsFile=(input)=>{
       let r0=rows[0].map(norm);
       // Priorité à une colonne qui désigne explicitement l'ÉQUIPE ("équipe"/"team") ;
       // à défaut seulement, on retombe sur une colonne "nom" — mais jamais sur une
-      // colonne qui parle du capitaine ("nom du capitaine"), sans quoi c'est son nom
-      // qui serait importé à la place de celui de l'équipe.
+      // colonne qui parle du capitaine/participant/payeur/joueur, sans quoi c'est
+      // son nom qui serait importé à la place de celui de l'équipe.
       let colName=r0.findIndex(x=>/(é|e)quipe|^team/.test(x) && !/capitain|captain/.test(x));
-      if(colName<0) colName=r0.findIndex(x=>/^nom/.test(x) && !/capitain|captain/.test(x));
+      if(colName<0) colName=r0.findIndex(x=>/^nom/.test(x) && !/capitain|captain|participant|payeur|joueur/.test(x));
       let colLevel=r0.findIndex(x=>/^(niveau|level)/.test(x));
       let colPhone=r0.findIndex(x=>/^(t[ée]l|phone)/.test(x));
+      // Nom et prénom du capitaine : plusieurs formats d'export possibles, par ordre
+      // de priorité — colonne unique « capitaine », colonne unique « 1er joueur nom
+      // et prénom », ou colonnes séparées nom/prénom « participant » (le joueur
+      // inscrit, priorité sur le payeur qui peut être un tiers ne jouant pas).
+      let colCaptainSingle=r0.findIndex(x=>/capitain|captain/.test(x));
+      let colJoueurSingle=r0.findIndex(x=>/joueur/.test(x) && /nom/.test(x) && /pr[ée]nom/.test(x));
+      let colNomParticipant=r0.findIndex(x=>/^nom/.test(x) && /participant/.test(x));
+      let colPrenomParticipant=r0.findIndex(x=>/^pr[ée]nom/.test(x) && /participant/.test(x));
+      let colNomPayeur=r0.findIndex(x=>/^nom/.test(x) && /payeur/.test(x));
+      let colPrenomPayeur=r0.findIndex(x=>/^pr[ée]nom/.test(x) && /payeur/.test(x));
+      const hasCaptainCol=colCaptainSingle>=0||colJoueurSingle>=0||colNomParticipant>=0||colPrenomParticipant>=0||colNomPayeur>=0||colPrenomPayeur>=0;
+      const captainFromRow=(row)=>{
+        if(colCaptainSingle>=0) return String(row[colCaptainSingle]||'').trim();
+        if(colJoueurSingle>=0) return String(row[colJoueurSingle]||'').trim();
+        if(colNomParticipant>=0||colPrenomParticipant>=0){
+          const nom=colNomParticipant>=0?String(row[colNomParticipant]||'').trim():'';
+          const pre=colPrenomParticipant>=0?String(row[colPrenomParticipant]||'').trim():'';
+          return [pre,nom].filter(Boolean).join(' ');
+        }
+        if(colNomPayeur>=0||colPrenomPayeur>=0){
+          const nom=colNomPayeur>=0?String(row[colNomPayeur]||'').trim():'';
+          const pre=colPrenomPayeur>=0?String(row[colPrenomPayeur]||'').trim():'';
+          return [pre,nom].filter(Boolean).join(' ');
+        }
+        return '';
+      };
       let start=1;
-      if(colName<0 && colLevel<0 && colPhone<0){ colName=0; colLevel=1; colPhone=2; start=0; } // pas d'en-tête reconnue
+      if(colName<0 && colLevel<0 && colPhone<0 && !hasCaptainCol){ colName=0; colLevel=1; colPhone=2; start=0; } // pas d'en-tête reconnue
       const imported=[];
       for(let i=start;i<rows.length;i++){
         const row=rows[i]; const name=String((colName>=0?row[colName]:'')||'').trim();
@@ -3428,6 +3467,7 @@ window.importTeamsFile=(input)=>{
           name: titleCaseTeam(name),
           level: guessLevel(colLevel>=0?row[colLevel]:''),
           phone: formatPhoneFr(colPhone>=0?row[colPhone]:''),
+          captainName: titleCaseTeam(captainFromRow(row)),
         });
       }
       if(!imported.length){ toast('Aucune équipe reconnue dans ce fichier'); return; }
@@ -6116,13 +6156,14 @@ window.filterDirectory=(q)=>{ renderDirectoryList(q); };
 function renderDirectoryList(q){
   state._directoryQuery=q||'';
   const all=state._directory||[];
-  const list=q?all.filter(t=>t.name.toLowerCase().includes(q.toLowerCase())):all;
+  const ql=q.toLowerCase();
+  const list=q?all.filter(t=>t.name.toLowerCase().includes(ql)||(t.captainName||'').toLowerCase().includes(ql)):all;
   const elList=document.getElementById('directoryList');
   if(!elList) return;
   elList.innerHTML=list.length?list.map(t=>{ const esc=t.name.replace(/'/g,"\\'"); const absent=isTeamAbsent(t.name);
     return `<div class="list-item" style="background:var(--surface)">
       <span class="ic">🏐</span>
-      <span style="min-width:0;flex:1"><b${absent?' style="text-decoration:line-through;opacity:.6"':''}>${t.name}</b>${absentBadge(t.name)}<small>${t.pool?('Poule '+t.pool):'—'}</small></span>
+      <span style="min-width:0;flex:1"><b${absent?' style="text-decoration:line-through;opacity:.6"':''}>${t.name}</b>${absentBadge(t.name)}<small>${[t.pool?('Poule '+t.pool):'', t.captainName?('Capitaine : '+escHtml(formatCaptainDisplay(t.captainName))):''].filter(Boolean).join(' - ')||'—'}</small></span>
       ${t.phone?`<a href="tel:${String(t.phone).replace(/\s+/g,'')}" class="btn sm" style="margin-left:auto;flex:none;text-decoration:none">📞 <span style="text-decoration:underline">${formatPhoneFr(t.phone)}</span></a>`
         :`<small class="muted" style="margin-left:auto;flex:none">Non renseigné</small>`}
       <button class="sw${absent?'':' on'}" style="margin-left:8px;flex:none" title="${absent?'Absente — cliquer pour marquer présente':'Présente — cliquer pour marquer absente'}" onclick="toggleDirectoryPresent('${esc}')"></button>
