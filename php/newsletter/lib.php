@@ -61,13 +61,18 @@ function nl_content_from_post(): array {
         'une_texte'   => trim($_POST['une_texte'] ?? ''),
         'une_image'   => trim($_POST['une_image'] ?? ''),
         'show_events' => ($_POST['show_events'] ?? '') === '1',
+        'conclusion'  => trim($_POST['conclusion'] ?? ''),
     ];
 }
 
 // Un saut de ligne vide sépare deux paragraphes ; deux sauts vides (ou plus)
 // insèrent un séparateur visuel entre deux sections.
-// Un lien s'écrit [texte du lien](https://adresse) ; seuls http(s) sont acceptés.
-function nl_paragraphs(string $texte): string {
+// Dans un paragraphe : **gras**, __souligné__, [texte du lien](https://adresse)
+// (seuls http(s) sont acceptés). Un paragraphe entier entouré de {center}...{/center}
+// est centré. Un paragraphe contenant uniquement ![](url ou /chemin) devient une
+// image réduite, pour illustrer le paragraphe qui précède ou qui suit, cliquable
+// pour l'ouvrir en taille réelle (un zoom en JS ne fonctionnerait pas en email).
+function nl_paragraphs(string $texte, string $baseUrl = NL_BASE_URL): string {
     $texte   = str_replace("\r\n", "\n", trim($texte));
     $sections = preg_split('/\n(?:[ \t]*\n){2,}/', $texte);
     $html    = '';
@@ -76,32 +81,54 @@ function nl_paragraphs(string $texte): string {
             $html .= '<hr style="border:none;border-top:1px solid #d5e2d5;margin:20px 0;">';
         }
         foreach (preg_split('/\n[ \t]*\n/', trim($section)) as $bloc) {
-            if (trim($bloc) === '') continue;
-            $texteBloc = nl_h(trim($bloc));
-            // Le texte est déjà échappé : seule l'URL (http/https) devient un lien
+            $bloc = trim($bloc);
+            if ($bloc === '') continue;
+
+            // Bloc image : ![](url) seul sur son paragraphe -> image réduite, cliquable pour l'agrandir
+            if (preg_match('/^!\[[^\]]*\]\(((?:https?:\/\/|\/)[^\s()<>"]+)\)$/', $bloc, $m)) {
+                $src = $m[1];
+                if (str_starts_with($src, '/')) $src = $baseUrl . $src;
+                $srcAttr = nl_h($src);
+                $html .= '<a href="' . $srcAttr . '" target="_blank" rel="noopener" style="display:block;margin:0 0 14px;">'
+                    . '<img src="' . $srcAttr . '" alt="" width="260" style="display:block;width:260px;max-width:60%;height:auto;border-radius:10px;margin:0 auto;">'
+                    . '</a>';
+                continue;
+            }
+
+            // Paragraphe centré : {center}...{/center}
+            $centre = false;
+            if (preg_match('/^\{center\}(.*)\{\/center\}$/s', $bloc, $m)) {
+                $centre = true;
+                $bloc = trim($m[1]);
+            }
+
+            // Le texte est déjà échappé : seuls les marqueurs ci-dessous sont interprétés
+            $texteBloc = nl_h($bloc);
+            $texteBloc = preg_replace('/\*\*([^*]+)\*\*/', '<strong>$1</strong>', $texteBloc);
+            $texteBloc = preg_replace('/__([^_]+)__/', '<u>$1</u>', $texteBloc);
             $texteBloc = preg_replace_callback(
                 '/\[([^\]]+)\]\((https?:\/\/[^\s()<>"]+)\)/',
                 fn($m) => '<a href="' . $m[2] . '" style="color:#063E0B;font-weight:600;text-decoration:underline;">' . $m[1] . '</a>',
                 $texteBloc
             );
-            $html .= '<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#2a2a2a;">'
-                . str_replace("\n", '<br>', $texteBloc) . '</p>';
+            $style = 'margin:0 0 14px;font-size:15px;line-height:1.6;color:#2a2a2a;' . ($centre ? 'text-align:center;' : '');
+            $html .= '<p style="' . $style . '">' . str_replace("\n", '<br>', $texteBloc) . '</p>';
         }
     }
     return $html;
 }
 
 // Construit le HTML complet d'une édition. Toutes les saisies sont échappées.
-function nl_build_html(array $c, array $events, array $club, string $unsubUrl, string $prenom = ''): string {
+function nl_build_html(array $c, array $events, array $club, string $unsubUrl, string $prenom = '', string $baseUrl = NL_BASE_URL): string {
     $titre  = nl_h($c['titre'] ?? 'Newsletter du VBO');
     $salut  = $prenom !== '' ? 'Bonjour ' . nl_h($prenom) . ',' : 'Bonjour,';
-    $logo   = NL_BASE_URL . '/images/logo-club/Logo-VBO-blanc.png';
+    $logo   = $baseUrl . '/images/logo-club/Logo-VBO-blanc.png';
 
     $une = '';
     if (!empty($c['une_titre']) || !empty($c['une_texte']) || !empty($c['une_image'])) {
         $img = '';
         $imgUrl = trim($c['une_image'] ?? '');
-        if ($imgUrl !== '' && str_starts_with($imgUrl, '/')) $imgUrl = NL_BASE_URL . $imgUrl;
+        if ($imgUrl !== '' && str_starts_with($imgUrl, '/')) $imgUrl = $baseUrl . $imgUrl;
         if (preg_match('#^https?://#i', $imgUrl)) {
             $img = '<img src="' . nl_h($imgUrl) . '" alt="" width="536" style="display:block;width:100%;max-width:536px;height:auto;border-radius:10px;margin:0 0 14px;">';
         }
@@ -110,7 +137,7 @@ function nl_build_html(array $c, array $events, array $club, string $unsubUrl, s
                     <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#063E0B;">À la une</p>'
             . ($img ?: '')
             . (!empty($c['une_titre']) ? '<h2 style="margin:0 0 8px;font-size:18px;color:#063E0B;">' . nl_h($c['une_titre']) . '</h2>' : '')
-            . (!empty($c['une_texte']) ? nl_paragraphs($c['une_texte']) : '')
+            . (!empty($c['une_texte']) ? nl_paragraphs($c['une_texte'], $baseUrl) : '')
             . '</div></td></tr>';
     }
 
@@ -123,12 +150,16 @@ function nl_build_html(array $c, array $events, array $club, string $unsubUrl, s
                         <p style="margin:0;font-size:13px;color:#667066;">📅 ' . nl_h(nl_format_date($ev['date_debut'], $ev['date_fin'])) . ($ev['lieu'] ? ' · 📍 ' . nl_h($ev['lieu']) : '') . '</p>
                     </td></tr>';
         }
-        $evHtml = '<tr><td style="padding:18px 32px 6px;">
+        $evHtml = '<tr><td style="padding:18px 32px 24px;">
                     <h2 style="margin:0 0 6px;font-size:16px;color:#063E0B;">Prochains événements</h2>
                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">' . $items . '</table>
-                    <p style="margin:12px 0 0;"><a href="' . NL_BASE_URL . '/pages/evenements/evenements.php" style="color:#063E0B;font-weight:600;">Voir tous les événements →</a></p>
+                    <p style="margin:12px 0 0;"><a href="' . $baseUrl . '/pages/evenements/evenements.php" style="color:#063E0B;font-weight:600;">Voir tous les événements →</a></p>
                 </td></tr>';
     }
+
+    $conclusionHtml = !empty($c['conclusion'])
+        ? '<tr><td style="padding:18px 32px 8px;">' . nl_paragraphs($c['conclusion'], $baseUrl) . '</td></tr>'
+        : '';
 
     // Toute l'adresse est un seul lien vers Google Maps
     $adresseBrute = $club['adresse1'] . ', ' . $club['adresse2'];
@@ -147,9 +178,10 @@ function nl_build_html(array $c, array $events, array $club, string $unsubUrl, s
     </td></tr>
     <tr><td style="padding:28px 32px 8px;">
         <p style="margin:0 0 14px;font-size:15px;color:#2a2a2a;">' . $salut . '</p>
-        ' . (!empty($c['intro']) ? nl_paragraphs($c['intro']) : '') . '
+        ' . (!empty($c['intro']) ? nl_paragraphs($c['intro'], $baseUrl) : '') . '
     </td></tr>
     ' . $une . '
+    ' . $conclusionHtml . '
     ' . $evHtml . '
     <tr><td style="padding:22px 32px 26px;background:#f7faf7;border-top:1px solid #e8efe8;">
         <p style="margin:0 0 6px;font-size:13px;color:#063E0B;font-weight:700;">Volley Ball Ollioulais</p>

@@ -14,6 +14,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $pdo     = get_pdo();
 $content = nl_content_from_post();
-$html    = nl_build_html($content, nl_upcoming_events($pdo), nl_club_info($pdo), NL_BASE_URL . '/php/newsletter/desabonner.php?t=apercu', 'Prénom');
+$html    = nl_build_html($content, nl_upcoming_events($pdo), nl_club_info($pdo), NL_BASE_URL . '/php/newsletter/desabonner.php?t=apercu', 'Prénom', '');
 
 ob_end_clean(); echo json_encode(['success' => true, 'html' => $html]);

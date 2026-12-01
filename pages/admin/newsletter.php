@@ -29,27 +29,46 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
+        /* overflow-x:hidden sur <body> (css/styles.css) force overflow-y à "auto", ce qui fait de <body>
+           un conteneur de scroll et casse le point de référence de .nl-preview-card en position: sticky.
+           "clip" évite cet effet de bord tout en gardant le même rognage horizontal. */
+        body { overflow-x: clip; }
         .nl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; }
         @media (max-width: 860px) { .nl-grid { grid-template-columns: 1fr; } }
+        .nl-col-left { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
         .nl-field { display: flex; flex-direction: column; gap: .3rem; margin-bottom: .9rem; }
         .nl-field label { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #888; }
         .nl-field input[type="text"], .nl-field input[type="url"], .nl-field textarea {
             width: 100%; padding: .55rem .7rem; border: 1.5px solid #d5ddd5; border-radius: 7px;
             font: inherit; font-size: .9rem; background: #fafafa; box-sizing: border-box;
         }
-        .nl-field textarea { resize: vertical; min-height: 90px; }
+        .nl-field textarea { resize: none; overflow: hidden; min-height: 90px; }
         .nl-hint { font-size: .75rem; color: #999; margin: 0; }
         .nl-label-row { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
         .nl-link-btn { padding: .3rem .7rem; font-size: .75rem; }
         .nl-check { display: flex; gap: .5rem; align-items: center; font-size: .85rem; color: #444; }
         .nl-check input { width: auto; }
         .nl-sub { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--secondary-color); border-top: 1px solid #e8ece8; padding-top: .9rem; margin: .4rem 0 .8rem; }
+        .nl-une-box {
+            border: 1.5px solid var(--secondary-color); border-radius: 10px;
+            padding: .9rem 1rem 1rem; margin: .4rem 0 1.4rem; background: #f4f8f4;
+        }
+        .nl-sub--une { border-top: none; padding-top: 0; margin-top: 0; }
+        .nl-auto-box {
+            border: 1.5px solid #d5ddd5; border-radius: 10px;
+            padding: .9rem 1rem 1rem; margin: .4rem 0 1.4rem; background: #fafafa;
+        }
+        .nl-sub--auto { border-top: none; padding-top: 0; margin-top: 0; }
         .nl-actions { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; }
         .nl-btn { border: none; border-radius: 8px; padding: .65rem 1.1rem; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
         .nl-btn--ghost { background: #f0f0f0; color: #333; }
         .nl-btn--primary { background: var(--secondary-color); color: #fff; }
         .nl-btn:disabled { opacity: .55; cursor: wait; }
         .nl-preview { width: 100%; height: 620px; border: 1px solid #e0e8e0; border-radius: 10px; background: #eef3ee; }
+        .nl-preview-card { position: sticky; top: 1rem; }
+        @media (max-width: 860px) {
+            .nl-preview-card { position: static; }
+        }
         @media (min-width: 1100px) {
             .nl-page { max-width: 1400px; }
             .nl-grid { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
@@ -59,6 +78,12 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
         .nl-status.err { color: #c0392b; }
         .nl-count { font-size: .9rem; color: #444; margin: 0 0 .6rem; }
         .nl-count strong { color: var(--secondary-color); }
+        .nl-toolbar { display: flex; flex-wrap: wrap; gap: .3rem; }
+        .nl-fmt-btn {
+            border: 1.5px solid #d5ddd5; background: #fff; color: #333; border-radius: 6px;
+            padding: .22rem .5rem; font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; line-height: 1.3;
+        }
+        .nl-fmt-btn:hover { background: #f0f0f0; }
         .nl-image-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
         .nl-image-row input { flex: 1 1 200px; min-width: 0; }
         .nl-image-row .nl-btn { white-space: nowrap; }
@@ -126,6 +151,10 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
 
     <div class="admin-container nl-page">
 
+        <div class="nl-grid">
+
+        <div class="nl-col-left">
+
         <div class="admin-card">
             <p class="nl-count"><strong><?= $nbDestinataires ?></strong> adhérent<?= $nbDestinataires > 1 ? 's' : '' ?> abonné<?= $nbDestinataires > 1 ? 's' : '' ?> recevront cette édition.</p>
         </div>
@@ -141,8 +170,6 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
             </table>
         </div>
 
-        <div class="nl-grid">
-
             <div class="admin-card">
                 <h2>Contenu</h2>
                 <form id="nl-form">
@@ -154,63 +181,96 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
                     <div class="nl-field">
                         <div class="nl-label-row">
                             <label for="nl-intro">Mot d'introduction</label>
-                            <button type="button" class="nl-btn nl-btn--ghost nl-link-btn" data-target="nl-intro">🔗 Lien</button>
+                            <div class="nl-toolbar" data-target="nl-intro">
+                                <button type="button" class="nl-fmt-btn" data-fmt="bold" title="Gras"><b>G</b></button>
+                                <button type="button" class="nl-fmt-btn" data-fmt="underline" title="Souligné"><u>S</u></button>
+                                <button type="button" class="nl-fmt-btn" data-fmt="center" title="Centrer le paragraphe sélectionné">▭ Centré</button>
+                                <button type="button" class="nl-fmt-btn nl-link-btn" title="Insérer un lien">🔗 Lien</button>
+                                <button type="button" class="nl-fmt-btn nl-photo-btn" title="Illustrer avec une photo">🖼 Photo</button>
+                            </div>
                         </div>
                         <textarea id="nl-intro" name="intro" placeholder="Quelques mots pour introduire cette édition…"></textarea>
-                        <p class="nl-hint">Un saut de ligne vide sépare deux paragraphes. Pour un lien : sélectionnez le texte puis cliquez sur « 🔗 Lien ».</p>
+                        <p class="nl-hint">Un saut de ligne vide sépare deux paragraphes. Sélectionnez du texte puis cliquez sur « G », « S » ou « 🔗 Lien » pour le mettre en forme ; pour centrer, sélectionnez tout le paragraphe. « 🖼 Photo » insère une image sur sa propre ligne pour illustrer le paragraphe voisin.</p>
                     </div>
 
-                    <p class="nl-sub">À la une (optionnel)</p>
-                    <div class="nl-field">
-                        <label for="nl-une-titre">Titre</label>
-                        <input type="text" id="nl-une-titre" name="une_titre" maxlength="150" placeholder="Ex : Tournoi de préparation réussi">
+                    <div class="nl-une-box">
+                        <p class="nl-sub nl-sub--une">📌 À la une (optionnel)</p>
+                        <div class="nl-field">
+                            <label for="nl-une-titre">Titre</label>
+                            <input type="text" id="nl-une-titre" name="une_titre" maxlength="150" placeholder="Ex : Tournoi de préparation réussi">
+                        </div>
+                        <div class="nl-field">
+                            <div class="nl-label-row">
+                                <label for="nl-une-texte">Texte</label>
+                                <div class="nl-toolbar" data-target="nl-une-texte">
+                                    <button type="button" class="nl-fmt-btn" data-fmt="bold" title="Gras"><b>G</b></button>
+                                    <button type="button" class="nl-fmt-btn" data-fmt="underline" title="Souligné"><u>S</u></button>
+                                    <button type="button" class="nl-fmt-btn" data-fmt="center" title="Centrer le paragraphe sélectionné">▭ Centré</button>
+                                    <button type="button" class="nl-fmt-btn nl-link-btn" title="Insérer un lien">🔗 Lien</button>
+                                    <button type="button" class="nl-fmt-btn nl-photo-btn" title="Illustrer avec une photo">🖼 Photo</button>
+                                </div>
+                            </div>
+                            <textarea id="nl-une-texte" name="une_texte" placeholder="Résumé de l'actualité…"></textarea>
+                        </div>
+                        <div class="nl-field" style="margin-bottom:0;">
+                            <label for="nl-une-image">Image</label>
+                            <div class="nl-image-row">
+                                <input type="text" id="nl-une-image" name="une_image" placeholder="/photos/… ou https://…">
+                                <button type="button" class="nl-btn nl-btn--ghost" id="nl-pick-btn">🖼 Galerie</button>
+                                <button type="button" class="nl-btn nl-btn--ghost" id="nl-upload-btn">📁 Mon ordinateur</button>
+                                <input type="file" id="nl-upload-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+                            </div>
+                            <img id="nl-image-thumb" class="nl-image-thumb" alt="" style="display:none">
+                            <p class="nl-hint" id="nl-upload-status">Choisissez une photo de la galerie, importez-en une depuis votre ordinateur, ou collez une adresse complète.</p>
+                        </div>
                     </div>
+
                     <div class="nl-field">
                         <div class="nl-label-row">
-                            <label for="nl-une-texte">Texte</label>
-                            <button type="button" class="nl-btn nl-btn--ghost nl-link-btn" data-target="nl-une-texte">🔗 Lien</button>
+                            <label for="nl-conclusion">Conclusion (affichée avant les prochains événements)</label>
+                            <div class="nl-toolbar" data-target="nl-conclusion">
+                                <button type="button" class="nl-fmt-btn" data-fmt="bold" title="Gras"><b>G</b></button>
+                                <button type="button" class="nl-fmt-btn" data-fmt="underline" title="Souligné"><u>S</u></button>
+                                <button type="button" class="nl-fmt-btn" data-fmt="center" title="Centrer le paragraphe sélectionné">▭ Centré</button>
+                                <button type="button" class="nl-fmt-btn nl-link-btn" title="Insérer un lien">🔗 Lien</button>
+                                <button type="button" class="nl-fmt-btn nl-photo-btn" title="Illustrer avec une photo">🖼 Photo</button>
+                            </div>
                         </div>
-                        <textarea id="nl-une-texte" name="une_texte" placeholder="Résumé de l'actualité…"></textarea>
-                    </div>
-                    <div class="nl-field">
-                        <label for="nl-une-image">Image</label>
-                        <div class="nl-image-row">
-                            <input type="text" id="nl-une-image" name="une_image" placeholder="/photos/… ou https://…">
-                            <button type="button" class="nl-btn nl-btn--ghost" id="nl-pick-btn">🖼 Galerie</button>
-                            <button type="button" class="nl-btn nl-btn--ghost" id="nl-upload-btn">📁 Mon ordinateur</button>
-                            <input type="file" id="nl-upload-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
-                        </div>
-                        <img id="nl-image-thumb" class="nl-image-thumb" alt="" style="display:none">
-                        <p class="nl-hint" id="nl-upload-status">Choisissez une photo de la galerie, importez-en une depuis votre ordinateur, ou collez une adresse complète.</p>
+                        <textarea id="nl-conclusion" name="conclusion" placeholder="Quelques mots pour conclure cette édition…"></textarea>
                     </div>
 
-                    <p class="nl-sub">Contenu automatique</p>
-                    <label class="nl-check">
-                        <input type="checkbox" name="show_events" value="1" checked>
-                        Ajouter la liste des prochains événements
-                    </label>
-
-                    <div class="nl-schedule-box" id="nl-schedule-field" style="display:none;">
-                        <label for="nl-scheduled-at">📅 Date et heure d'envoi</label>
-                        <input type="datetime-local" id="nl-scheduled-at" name="scheduled_at">
-                        <p class="nl-hint">L'édition sera envoyée automatiquement à cette date, sans action supplémentaire de votre part.</p>
+                    <div class="nl-auto-box">
+                        <p class="nl-sub nl-sub--auto">⚙️ Contenu automatique</p>
+                        <label class="nl-check">
+                            <input type="checkbox" name="show_events" value="1" checked>
+                            Ajouter la liste des prochains événements
+                        </label>
                     </div>
 
-                    <div class="nl-actions">
-                        <button type="button" class="nl-btn nl-btn--ghost" id="nl-preview-btn">👁 Aperçu</button>
-                        <button type="button" class="nl-btn nl-btn--ghost" id="nl-test-btn">✉️ M'envoyer un test</button>
-                        <button type="button" class="nl-btn nl-btn--ghost" id="nl-draft-btn">💾 Enregistrer le brouillon</button>
-                        <button type="button" class="nl-btn nl-btn--ghost" id="nl-schedule-btn">📅 Programmer l'envoi</button>
-                        <button type="button" class="nl-btn nl-btn--primary" id="nl-send-btn">📨 Envoyer à <?= $nbDestinataires ?> adhérent<?= $nbDestinataires > 1 ? 's' : '' ?></button>
-                    </div>
-                    <p class="nl-status" id="nl-status"></p>
                 </form>
             </div>
 
-            <div class="admin-card">
+        </div>
+
+            <div class="admin-card nl-preview-card">
                 <h2>Aperçu</h2>
                 <p class="nl-hint" style="margin-bottom:.6rem;">C'est ainsi que l'édition apparaîtra dans la boîte mail. Cliquez sur « Aperçu » après chaque modification.</p>
                 <iframe id="nl-preview" class="nl-preview" title="Aperçu de la newsletter" srcdoc="<p style='font-family:Arial;padding:24px;color:#888'>L'aperçu apparaîtra ici.</p>"></iframe>
+
+                <div class="nl-schedule-box" id="nl-schedule-field" style="display:none;">
+                    <label for="nl-scheduled-at">📅 Date et heure d'envoi</label>
+                    <input type="datetime-local" id="nl-scheduled-at" name="scheduled_at" form="nl-form">
+                    <p class="nl-hint">L'édition sera envoyée automatiquement à cette date, sans action supplémentaire de votre part.</p>
+                </div>
+
+                <div class="nl-actions">
+                    <button type="button" class="nl-btn nl-btn--ghost" id="nl-preview-btn">👁 Aperçu</button>
+                    <button type="button" class="nl-btn nl-btn--ghost" id="nl-test-btn">✉️ M'envoyer un test</button>
+                    <button type="button" class="nl-btn nl-btn--ghost" id="nl-draft-btn">💾 Enregistrer le brouillon</button>
+                    <button type="button" class="nl-btn nl-btn--ghost" id="nl-schedule-btn">📅 Programmer l'envoi</button>
+                    <button type="button" class="nl-btn nl-btn--primary" id="nl-send-btn">📨 Envoyer à <?= $nbDestinataires ?> adhérent<?= $nbDestinataires > 1 ? 's' : '' ?></button>
+                </div>
+                <p class="nl-status" id="nl-status"></p>
             </div>
 
         </div>
@@ -220,7 +280,11 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
         <div class="nl-picker-box">
             <div class="nl-picker-head">
                 <h3>Choisir une photo de la galerie</h3>
-                <button type="button" onclick="closePicker()" aria-label="Fermer">&times;</button>
+                <div style="display:flex;gap:.6rem;align-items:center;">
+                    <button type="button" class="nl-btn nl-btn--ghost" id="nl-picker-upload-btn" style="padding:.3rem .6rem;font-size:.78rem;">📁 Importer</button>
+                    <input type="file" id="nl-picker-upload-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+                    <button type="button" onclick="closePicker()" aria-label="Fermer">&times;</button>
+                </div>
             </div>
             <div class="nl-picker-search">
                 <input type="search" id="nl-picker-q" placeholder="Rechercher par description…">
@@ -251,6 +315,19 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
             status.className   = 'nl-status ' + (cls || '');
         }
 
+        // ── Zones de texte qui s'agrandissent automatiquement ──
+        function autoGrow(ta) {
+            ta.style.height = 'auto';
+            ta.style.height = ta.scrollHeight + 'px';
+        }
+        function growAllTextareas() {
+            form.querySelectorAll('textarea').forEach(autoGrow);
+        }
+        form.querySelectorAll('textarea').forEach(ta => {
+            ta.addEventListener('input', () => autoGrow(ta));
+        });
+        growAllTextareas();
+
         btnPrev.addEventListener('click', async () => {
             if (!form.reportValidity()) return;
             btnPrev.disabled = true;
@@ -267,10 +344,43 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
             }
         });
 
+        // ── Barre d'outils de mise en forme (gras, souligné, centré, lien, photo) ──
+        function toolbarTarget(btn) {
+            return document.getElementById(btn.closest('.nl-toolbar').dataset.target);
+        }
+
+        function insertAtCursor(ta, texte) {
+            const debut = ta.selectionStart, fin = ta.selectionEnd;
+            ta.value = ta.value.slice(0, debut) + texte + ta.value.slice(fin);
+            ta.focus();
+            ta.selectionStart = ta.selectionEnd = debut + texte.length;
+            autoGrow(ta);
+        }
+
+        function wrapSelection(ta, avant, apres) {
+            const debut = ta.selectionStart, fin = ta.selectionEnd;
+            const texte = ta.value.slice(debut, fin) || 'texte';
+            const insertion = avant + texte + apres;
+            ta.value = ta.value.slice(0, debut) + insertion + ta.value.slice(fin);
+            ta.focus();
+            ta.selectionStart = debut + avant.length;
+            ta.selectionEnd = debut + avant.length + texte.length;
+            autoGrow(ta);
+        }
+
+        document.querySelectorAll('.nl-toolbar .nl-fmt-btn[data-fmt]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const ta = toolbarTarget(btn);
+                if (btn.dataset.fmt === 'bold') wrapSelection(ta, '**', '**');
+                else if (btn.dataset.fmt === 'underline') wrapSelection(ta, '__', '__');
+                else if (btn.dataset.fmt === 'center') wrapSelection(ta, '{center}', '{/center}');
+            });
+        });
+
         // ── Insertion d'un lien dans un texte : [texte](https://…) ──
         document.querySelectorAll('.nl-link-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                const ta = document.getElementById(btn.dataset.target);
+                const ta = toolbarTarget(btn);
                 const saisie = window.prompt('Adresse du lien (elle doit commencer par https://)', 'https://');
                 if (saisie === null) return;
                 const url = saisie.trim();
@@ -285,6 +395,15 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
                 ta.focus();
                 ta.selectionStart = debut;
                 ta.selectionEnd = debut + insertion.length;
+                autoGrow(ta);
+            });
+        });
+
+        // ── Insertion d'une photo pour illustrer un paragraphe ──
+        document.querySelectorAll('.nl-photo-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const ta = toolbarTarget(btn);
+                openPicker(url => insertAtCursor(ta, '\n\n![](' + url + ')\n\n'));
             });
         });
 
@@ -295,6 +414,7 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
         const grid     = document.getElementById('nl-picker-grid');
         const pickerQ  = document.getElementById('nl-picker-q');
         let photos = null;
+        let pickerCallback = null;
 
         function showThumb() {
             const v = imgInput.value.trim();
@@ -324,15 +444,15 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
                 img.loading = 'lazy';
                 b.appendChild(img);
                 b.addEventListener('click', () => {
-                    imgInput.value = p.url;
-                    showThumb();
+                    if (pickerCallback) pickerCallback(p.url);
                     closePicker();
                 });
                 grid.appendChild(b);
             });
         }
 
-        async function openPicker() {
+        async function openPicker(onPick) {
+            pickerCallback = onPick;
             picker.classList.add('open');
             pickerQ.value = '';
             if (photos === null) {
@@ -351,8 +471,33 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
             renderPhotos();
             pickerQ.focus();
         }
-        window.closePicker = function () { picker.classList.remove('open'); };
-        document.getElementById('nl-pick-btn').addEventListener('click', openPicker);
+        window.closePicker = function () { picker.classList.remove('open'); pickerCallback = null; };
+        document.getElementById('nl-pick-btn').addEventListener('click', () => openPicker(url => { imgInput.value = url; showThumb(); }));
+
+        const pickerUploadBtn  = document.getElementById('nl-picker-upload-btn');
+        const pickerUploadFile = document.getElementById('nl-picker-upload-file');
+        pickerUploadBtn.addEventListener('click', () => pickerUploadFile.click());
+        pickerUploadFile.addEventListener('change', async () => {
+            const file = pickerUploadFile.files[0];
+            if (!file) return;
+            pickerUploadBtn.disabled = true;
+            pickerUploadBtn.textContent = 'Import…';
+            try {
+                const fd = new FormData();
+                fd.append('image', file);
+                const res  = await fetch('/php/newsletter/upload_image.php', { method: 'POST', body: fd });
+                const json = await res.json();
+                if (!json.success) throw new Error(json.error || 'Erreur lors de l\'import');
+                if (pickerCallback) pickerCallback(json.url);
+                closePicker();
+            } catch (err) {
+                window.alert(err.message);
+            } finally {
+                pickerUploadBtn.disabled = false;
+                pickerUploadBtn.textContent = '📁 Importer';
+                pickerUploadFile.value = '';
+            }
+        });
 
         const uploadBtn   = document.getElementById('nl-upload-btn');
         const uploadFile  = document.getElementById('nl-upload-file');
@@ -414,6 +559,7 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
                 idInput.value = '';
                 showThumb();
                 resetScheduleField();
+                growAllTextareas();
                 loadDrafts();
             } catch (err) {
                 setStatus(err.message, 'err');
@@ -509,7 +655,9 @@ foreach ($pdo->query('SELECT username FROM users WHERE actif = 1 AND newsletter 
                 form.une_texte.value = c.une_texte || '';
                 form.une_image.value = c.une_image || '';
                 form.show_events.checked = !!c.show_events;
+                form.conclusion.value = c.conclusion || '';
                 showThumb();
+                growAllTextareas();
                 if (json.statut === 'programmee' && json.scheduled_at) {
                     scheduleField.style.display = '';
                     btnSchedule.textContent = '✅ Confirmer la programmation';
