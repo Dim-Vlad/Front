@@ -43,6 +43,8 @@ try{
   --warn-soft:#f8ecca;
   --danger:#d6453f;
   --danger-soft:#fbe4e2;
+  --info:#2f73d8;       /* bleu "à suivre" (match suivant), distinct du vert club et de l'orange "en cours" */
+  --info-soft:#e2ecfb;
   --radius:18px;
   --radius-sm:12px;
   --shadow:0 10px 30px -14px rgba(10,40,20,.26);
@@ -54,6 +56,7 @@ try{
   --fg:#e9f3ea; --muted:#9bb49f; --line:#223528; --brand:#5cc47e; --brand-soft:#15321f; --brand-ink:#9fe6b2;
   --accent:#6fd389; --accent-soft:#163020; --ok:#4fc27e; --ok-soft:#133a26;
   --warn:#e2b545; --warn-soft:#3a2f10; --danger:#ef6a63; --danger-soft:#3a1a18;
+  --info:#5b9bf2; --info-soft:#17283f;
   --shadow:0 14px 34px -14px rgba(0,0,0,.6); color-scheme:dark;
 }}
 :root[data-theme="dark"]{
@@ -61,6 +64,7 @@ try{
   --fg:#e9f3ea; --muted:#9bb49f; --line:#223528; --brand:#5cc47e; --brand-soft:#15321f; --brand-ink:#9fe6b2;
   --accent:#6fd389; --accent-soft:#163020; --ok:#4fc27e; --ok-soft:#133a26;
   --warn:#e2b545; --warn-soft:#3a2f10; --danger:#ef6a63; --danger-soft:#3a1a18;
+  --info:#5b9bf2; --info-soft:#17283f;
   --shadow:0 14px 34px -14px rgba(0,0,0,.6); color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -96,10 +100,19 @@ input,select{font-family:inherit;font-size:15px}
 /* En-tête figé affiché pendant la gestion d'un tournoi (Accueil/Planning/Poules/Valider/Finale) */
 .orgheader{background:var(--surface);border-bottom:1px solid var(--line);flex:none;
   padding:12px max(16px,env(safe-area-inset-left,0)) 10px max(16px,env(safe-area-inset-right,0));
-  display:flex;flex-direction:column;gap:8px}
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px}
 .orgheader .row1{display:flex;align-items:center;gap:8px;min-width:0}
-.orgheader .row2{display:flex;align-items:center;gap:8px;min-width:0}
-.orgheader .row2 b{font-family:var(--font-display);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.orgheader .row2{display:flex;align-items:center;gap:8px;min-width:0;justify-content:flex-end}
+.orgheader>b{font-family:var(--font-display);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+/* Mobile : badges + actions restent sur une ligne, mais le nom du tournoi passe
+   sur sa propre ligne en dessous (centré) — sur petit écran, les badges/boutons
+   laissent trop peu de place au nom pour qu'il reste lisible sur la même ligne. */
+@media (max-width:480px){
+  .orgheader{grid-template-columns:auto 1fr;grid-template-areas:"row1 row2" "name name";row-gap:6px}
+  .orgheader .row1{grid-area:row1}
+  .orgheader .row2{grid-area:row2}
+  .orgheader>b{grid-area:name;white-space:normal}
+}
 
 /* Screen scroll area */
 .screen{flex:1;overflow-y:auto;overflow-x:hidden;
@@ -202,6 +215,7 @@ input,select{font-family:inherit;font-size:15px}
 .badge.wait{background:var(--surface-2);color:var(--muted)}
 .badge.danger{background:var(--danger-soft);color:var(--danger)}
 .badge.brand{background:var(--brand-soft);color:var(--brand)}
+.badge.info{background:var(--info-soft);color:var(--info)}
 .fit-card{transition:background-color .2s ease,border-color .2s ease;border-left:3px solid var(--line)}
 .fit-card.ok{background:var(--ok-soft)!important;border-left-color:var(--ok)}
 .fit-card.warn{background:var(--warn-soft)!important;border-left-color:var(--warn)}
@@ -286,6 +300,7 @@ input,select{font-family:inherit;font-size:15px}
 .match.upcoming{border-left-color:var(--brand)}
 .match.live{border-left-color:var(--warn);background:var(--surface);box-shadow:0 2px 12px -3px var(--warn)}
 .match.done{border-left-color:var(--ok);background:var(--surface-2);opacity:.74}
+.match.next{border-left-color:var(--info);box-shadow:0 2px 12px -3px var(--info)}
 /* Sections « Mes matchs » (capitaine) */
 .mm-sep{margin:24px 0 10px;padding-top:18px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;
   font-family:var(--font-display);font-weight:800;font-size:15.5px;letter-spacing:-.01em}
@@ -360,6 +375,9 @@ input,select{font-family:inherit;font-size:15px}
 .bm .r.win .nmtxt{font-weight:800}
 .bm .r.win .sc b{color:var(--fg)}
 .bm.live{border-color:var(--warn);box-shadow:0 2px 12px -3px var(--warn)}
+.bm.next{border-color:var(--info);box-shadow:0 2px 12px -3px var(--info)}
+.bm .bmNext{font-size:10px;font-weight:800;color:#fff;text-align:center;padding:3px 6px;background:var(--info);letter-spacing:.02em}
+.bm .bmNext.bmLive{background:var(--warn)}
 .bm.tap{cursor:pointer}
 .bm .bmMeta{font-size:10px;font-weight:700;color:var(--muted);text-align:center;padding:4px 6px;background:var(--surface-2);border-bottom:1px solid var(--line)}
 .bm .bmRef{background:var(--surface-2);border-top:1px solid var(--line);padding:4px 6px}
@@ -454,8 +472,6 @@ input,select{font-family:inherit;font-size:15px}
 .list-item b{font-family:var(--font-display);font-size:15px}
 .list-item small{color:var(--muted);display:block}
 .list-item .chev{margin-left:auto;color:var(--muted)}
-.list-item .ic.has-img{background:none;padding:0;overflow:hidden}
-.list-item .ic.has-img img{width:100%;height:100%;object-fit:cover}
 .phase-mini{display:flex;align-items:center;gap:5px;margin-top:5px;font-size:11px;font-weight:800;color:var(--brand)}
 .phase-mini .bars{display:inline-flex;gap:3px}
 .phase-mini .ps{width:15px;height:5px;border-radius:3px;background:var(--line)}
@@ -496,6 +512,21 @@ input,select{font-family:inherit;font-size:15px}
   background:var(--surface-2);color:var(--muted);font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center}
 .modal-close:hover{color:var(--fg)}
 .modal h3.modal-title{font-size:17px;margin:2px 26px 10px 0}
+
+/* Minuteur (Planning / Finale) : par défaut (téléphone, ou grand écran sans
+   assez de place), rien ne change, il garde sa place normale en haut de
+   l'écran et défile avec la liste des matchs. La classe .timer-side-floating
+   n'est ajoutée par placeTimerSide() (JS, ci-dessus) que s'il y a vraiment la
+   place de l'épingler en dehors de la carte .app sans jamais chevaucher le
+   contenu (demande utilisateur : « sur écran large, le minuteur est à
+   l'extérieur »). left est alors positionné dynamiquement en JS. */
+.timer-side.timer-side-floating{position:fixed;top:50%;
+  transform:translateY(-50%);z-index:15;width:280px;
+  padding:18px 16px!important;margin-bottom:0!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.3)}
+.timer-side.timer-side-floating #tmDisplay{font-size:48px!important}
+.timer-side.timer-side-floating .btn-row{gap:8px}
+.timer-side.timer-side-floating .btn.sm{font-size:13px;padding:9px 9px}
 
 /* Petits écrans (< 392px) : on resserre pour éviter les débordements */
 @media (max-width:391px){
@@ -575,7 +606,13 @@ body.tv-mode .app{max-width:none;margin:0;height:100%;border-radius:0;box-shadow
    interstice. On annule donc ce padding-top uniquement en mode TV (ci-dessous)
    et on le redonne en padding interne au bandeau, qui colle alors vraiment au
    bord réel du viewport. */
-body.tv-mode .screen{padding-top:0}
+body.tv-mode .screen{padding-top:0;
+  /* Sans ça, le navigateur réajuste seul scrollTop (CSS scroll anchoring) quand
+     une mise en page au-dessus du viewport change de hauteur (ex. le QR code
+     régénéré dans l'en-tête à chaque rafraîchissement ~10s, cf. screens.tv) —
+     ça provoquait un petit saut de défilement parasite à chaque rafraîchissement,
+     en plus/à la place du défilement automatique géré par tvStartAutoScroll. */
+  overflow-anchor:none}
 .tv-sticky{position:sticky;top:0;z-index:5;background:var(--surface-2);padding-top:22px;padding-bottom:14px;
   box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .tv-header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;margin-bottom:6px}
@@ -593,6 +630,21 @@ body.tv-mode .screen{padding-top:0}
 .tv-timer.low{color:#fff;background:var(--warn)}
 .tv-timer.ended{color:#fff;background:var(--danger)}
 .tv-timer-time{font-variant-numeric:tabular-nums}
+/* Réglage de vitesse de défilement : même famille visuelle que .tv-timer
+   (pilule arrondie, fond --surface-2) et .theme-toggle (bouton rond avec
+   liseré --line) plutôt que les boutons .btn génériques du reste de l'appli
+   (pensés pour un écran de téléphone, trop petits/tassés sur l'écran TV). */
+.tv-speed-ctl{display:flex;align-items:center;gap:8px;background:var(--surface-2);border-radius:30px;
+  box-shadow:inset 0 0 0 2px var(--line);
+  padding:5px 8px 5px 14px;font-size:clamp(13px,1.3vw,16px);font-weight:700;color:var(--fg)}
+.tv-speed-ctl b{min-width:34px;text-align:center;font-variant-numeric:tabular-nums;color:var(--brand)}
+.tv-speed-lbl{font-size:clamp(11px,1.1vw,13px);font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.tv-speed-btn{display:flex;align-items:center;justify-content:center;flex:none;
+  width:clamp(26px,2.6vw,32px);height:clamp(26px,2.6vw,32px);border-radius:50%;border:none;
+  background:var(--surface);color:var(--fg);font-size:clamp(16px,1.7vw,20px);font-weight:800;
+  line-height:1;cursor:pointer;box-shadow:inset 0 0 0 2px var(--line)}
+.tv-speed-btn:hover{background:var(--brand-soft);color:var(--brand-ink)}
+.tv-speed-btn:active{transform:scale(.92)}
 .tv-header-side{display:flex;flex-direction:column;gap:5px;min-width:0}
 .tv-header-left{justify-self:start;align-items:flex-start}
 .tv-header-right{justify-self:end;flex-shrink:0;align-items:flex-end}
@@ -605,6 +657,8 @@ body.tv-mode .screen{padding-top:0}
 .tv-qr-label b{font-size:clamp(16px,1.8vw,21px);color:var(--fg);letter-spacing:.07em;font-family:var(--font-display);text-transform:none}
 .tv-partner{background:#fff;border:2px solid var(--line);border-radius:14px;padding:6px;display:flex;align-items:center;justify-content:center;flex:none;width:clamp(76px,8vw,116px);height:clamp(76px,8vw,116px)}
 .tv-partner img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.tv-spacer-partners{display:flex;justify-content:center;align-items:center;gap:100px;padding-top:26px}
+.tv-spacer-partners .tv-partner{width:clamp(110px,12vw,170px);height:clamp(110px,12vw,170px);padding:10px}
 .tv-stats{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 0;padding-bottom:16px;font-size:clamp(14px,1.4vw,17px);color:var(--muted);font-weight:600}
 .tv-cols{display:grid;grid-template-columns:repeat(var(--n,1),1fr);gap:26px;align-items:start;margin-top:18px}
 .tv-cols.tv-cols-single{grid-template-columns:min(760px,100%);justify-content:center}
@@ -622,10 +676,14 @@ body.tv-mode .screen{padding-top:0}
 .tv-round-head b{font-family:var(--font-display)}
 .tv-round-time{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
 .tv-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
-.tv-match{background:var(--surface);border-radius:10px;padding:10px 12px;margin-top:8px}
+.tv-match{position:relative;background:var(--surface);border-radius:10px;padding:10px 12px;margin-top:8px;overflow:hidden}
 .tv-match:first-child{margin-top:0}
 .tv-match.live{box-shadow:0 0 0 2px var(--warn)}
 .tv-match.done{box-shadow:0 0 0 2px var(--ok);opacity:.74}
+.tv-match.next{box-shadow:0 0 0 2px var(--info)}
+.tv-matchBanner{font-size:11px;font-weight:800;color:#fff;text-align:center;padding:4px 8px;letter-spacing:.02em;margin:-10px -12px 8px}
+.tv-matchBanner-live{background:var(--warn)}
+.tv-matchBanner-next{background:var(--info)}
 .tv-match-meta{display:flex;align-items:center;gap:10px;font-size:clamp(11.5px,1.1vw,13px);color:var(--muted);margin-bottom:6px}
 .tv-teams{display:flex;align-items:center;gap:10px;font-size:clamp(14px,1.5vw,17px);font-weight:600}
 .tv-team{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -681,6 +739,7 @@ window.api = (function(){
     setMatchScore:  (id,sets,complete)=> call('matches.setScore',       {body:{id,sets,complete}}),
     setMatchTeams:  (id,fields)=>       call('matches.setTeams',       {body:Object.assign({id},fields)}),
     setMatchReferee:(id,refName)=>      call('matches.setReferee',     {body:{id,refName}}),
+    setMatchTime:   (id,time)=>         call('matches.setTime',        {body:{id,time}}),
     submitCaptainScore:(matchId,teamName,sets)=> call('matches.submitCaptainScore', {body:{matchId,teamName,sets}}),
     startMatch:     (matchId,teamName)=> call('matches.startMatch',     {body:{matchId,teamName}}),
     adminStartMatch:(matchId)=>        call('matches.adminStartMatch', {body:{matchId}}),
@@ -689,6 +748,7 @@ window.api = (function(){
     listMessages:   (tid)=>            call('messages.list',           {query:{tid}}),
     sendMessage:    (tid,body)=>       call('messages.send',           {body:{tid,body}}),
     publicByCode:   (code,team)=>      call('tournaments.publicByCode', {query:{code, team:team||undefined}}),
+    setTvScrollSpeed:(code,speed)=>    call('tournaments.setTvScrollSpeed', {body:{code,speed}}),
     verifyCaptainPhone:(code,team,phone)=> call('teams.verifyPhone', {body:{code,team,phone}}),
     teamsDirectory: (tid)=>            call('teams.directory',       {query:{tid}}),
     setTeamPresent: (tid,name,present)=> call('teams.setPresent',     {body:{tid,name,present}}),
@@ -836,6 +896,12 @@ window.sb = { _ovh:true };
     async setMatchReferee(matchId, refName){
       if(!isUuid(matchId)) throw new Error('Match non synchronisé — rouvrez le tournoi.');
       return await api.setMatchReferee(matchId, refName);
+    },
+    // Corrige l'heure d'un match déjà persisté (nouvel horaire choisi après un
+    // retour de phase, cf. retimePersistedSchedule) sans toucher au score/équipes.
+    async setMatchTime(matchId, time){
+      if(!isUuid(matchId)) throw new Error('Match non synchronisé — rouvrez le tournoi.');
+      return await api.setMatchTime(matchId, time);
     },
     // Bascule un match en "live" depuis le planning (organisation), sans
     // attendre qu'une équipe le fasse elle-même sur le terrain.
@@ -1040,6 +1106,28 @@ function parseFinalesPhase(phase){
   if(!rest) return null;
   return { catKey: rest.charAt(0).toLowerCase()+rest.slice(1), branch };
 }
+// Place de départ de chaque catégorie en classification3 : chaque catégorie regroupe
+// 8 équipes (cf. activeCategories), donc Principal = places 1-8, Consolante = 9-16,
+// Super-Consolante = 17-24.
+function class3PlaceOffset(catKey){
+  return catKey==='consolante' ? 9 : catKey==='superConsolante' ? 17 : 1;
+}
+// Libellé "Places X à Y" d'un tour/branche de phase finale (classification3
+// uniquement), qui remplace les noms génériques ("Demi-finale (perdants)"...) par
+// l'enjeu réel de classement — décalé selon la catégorie (cf. class3PlaceOffset)
+// pour que Consolante/Super-Consolante affichent leurs propres places (9-16/17-24)
+// au lieu de celles de Principal. Dans le tableau principal (branch===''), les noms
+// de tour habituels ("1/4 finale"/"1/2 finale") restent affichés, suivis du numéro
+// des places — sauf la Finale, affichée seule sans numéro de place. La branche
+// perdante (et ses spin-offs) n'utilise QUE le numéro des places, sans nom de tour.
+function class3RoundPlaceLabel(catKey, branch, round){
+  const P=class3PlaceOffset(catKey);
+  if(branch==='') return round===1?`1/4 finale - Place ${P} à ${P+7}` : round===2?`1/2 finale - Place ${P} à ${P+3}` : `FINALE`;
+  if(branch==='3e') return `Places ${P+2} à ${P+3}`;
+  if(branch==='Perdants') return round===1?`Places ${P+4} à ${P+7}` : `Places ${P+4} à ${P+5}`;
+  if(branch==='Petite') return `Places ${P+6} à ${P+7}`;
+  return null;
+}
 function levelMeta(id){return LEVELS.find(l=>l.id===id)||LEVELS[2];}
 function ordinalFr(n){return n===1?'1er':n+'e';}
 const LEVEL_BADGE_LABEL={nat:'Natio',reg:'Régio',dep:'Départ',jeu:'M18'};
@@ -1068,7 +1156,7 @@ function absentBadge(name){
 const state = {
   config:{
     name:'',
-    date:new Date().toISOString().slice(0,10), place:'', image:null,
+    date:new Date().toISOString().slice(0,10), place:'',
     teams:24, gyms:1, courts:3, courtsPerGym:[3], pools:6, teamsPerPool:4,
     sets:1, pointsPerSet:25, twoPointGap:true, timed:false, setMinutes:15, breakMinutes:3,
     winPts:3, lossPts:0,
@@ -1076,6 +1164,7 @@ const state = {
     phaseConsolante:true, principalPools:4, principalTeamsPerPool:4, finalStart:'auto', distribution:'snake',
     scheduleMode:'rotation', splitPhase2ByGym:false,
     startTime:'09:00', roundMinutes:20, setupMinutes:10,
+    tvScrollSpeed:3, // vitesse du défilement auto de l'écran TV (cf. tvStartAutoScroll)
   },
   pools:[],
   teams: [],
@@ -1236,12 +1325,13 @@ function matchPhaseChip(m){
     const cats=activeCategories();
     const cat=cats.find(c=>c.key===p.catKey);
     const catLabel=(cat && cats.length>1) ? cat.label+' · ' : '';
-    if(p.branch==='3e') return `<span class="chip">🥉 ${catLabel}Petite finale</span>`;
-    if(p.branch==='Petite') return `<span class="chip">🥉 ${catLabel}Petite finale (7e-8e)</span>`;
-    if(p.branch==='Perdants'){
-      const label = (m.round||m.r||1)===1 ? 'Demi-finale (perdants)' : 'Finale des perdants';
+    if(state.config.formula==='classification3'){
+      const label=class3RoundPlaceLabel(p.catKey, p.branch, m.round||m.r||1) || 'Phase finale';
+      if(p.branch==='3e') return `<span class="chip">🥉 ${catLabel}${label}</span>`;
+      if(p.branch==='Petite') return `<span class="chip">${catLabel}${label}</span>`;
       return `<span class="chip">🏆 ${catLabel}${label}</span>`;
     }
+    if(p.branch==='3e') return `<span class="chip">🥉 ${catLabel}Petite finale</span>`;
     // round1Count déduit du planning du capitaine lui-même (pas de state.bracketPrincipal
     // côté capitaine, qui n'est alimenté que par les écrans admin) : le nombre de matchs
     // déjà persistés au 1er tour de cette catégorie donne la taille K du tableau.
@@ -1653,6 +1743,108 @@ function regeneratePhase2Schedules(){
   state.phasePrincipal.schedule=built.principal.schedule;
   if(state.config.phaseConsolante) state.phaseConsolante.schedule=built.consolante.schedule;
 }
+// Ré-applique un nouvel horaire à un planning de phase 2 déjà PERSISTÉ en base
+// (ex: l'admin revient à la phase précédente, change l'horaire, puis relance —
+// cf. confirmPhaseSwitch) sans jamais toucher aux id/scores déjà enregistrés :
+// contrairement à regeneratePhase2Schedules(), qui reconstruit des matchs tout
+// neufs (donc perdrait les id et scores déjà en base). On recalcule juste un
+// planning "frais" avec le nouvel horaire sur les mêmes poules, et on ne
+// reporte que l'heure (`time`) sur les matchs existants pas encore commencés,
+// en appariant par (tour, poule, équipe A, équipe B) — ces clés restent
+// stables d'une régénération à l'autre tant que les poules ne changent pas.
+async function retimePersistedPhase2Schedule(){
+  const split = !!state.config.splitPhase2ByGym && state.config.gyms>=2 && state.config.phaseConsolante;
+  const built=buildPhase2Schedules(state.phasePrincipal.pools, state.config.phaseConsolante ? state.phaseConsolante.pools : [], split);
+  const freshByKey=new Map();
+  [...built.principal.schedule, ...(state.config.phaseConsolante?built.consolante.schedule:[])]
+    .forEach(m=>freshByKey.set(m.r+'|'+m.pool+'|'+m.a+'|'+m.b, m.time));
+  const updates=[];
+  [state.phasePrincipal, state.config.phaseConsolante?state.phaseConsolante:null].forEach(ph=>{
+    if(!ph) return;
+    (ph.schedule||[]).forEach(m=>{
+      if(!m.id || m.status==='done' || m.status==='live') return; // ne réécrit jamais un match commencé/joué
+      const t=freshByKey.get(m.r+'|'+m.pool+'|'+m.a+'|'+m.b);
+      if(t!==undefined && t!==m.time){ m.time=t; updates.push({id:m.id, time:t}); }
+    });
+  });
+  if(window.vboDb) await Promise.all(updates.map(u=>vboDb.setMatchTime(u.id, u.time).catch(e=>console.warn('Retime match:', e))));
+}
+// Équivalent de retimePersistedPhase2Schedule() pour la phase finale (même scénario :
+// retour en arrière, changement d'horaire, puis relance — cf. confirmPhaseSwitch).
+// Contrairement à la phase 2, l'horaire d'un match de bracket ne dépend jamais des
+// équipes elles-mêmes : il ne dépend que de (phase, round, court) via les mêmes
+// fonctions qu'à la création du match (bracketSlotTime/class3TimeForSlot, cf.
+// buildBracketMatches) — pas besoin de reconstruire le bracket, un recalcul direct
+// par match suffit. On parcourt toutes les branches de bracket déjà découvertes
+// (state.bracketPrincipal, state.bracketConsolante3e, l'éventuelle branche
+// "Perdants" en classification3, etc. — cf. applyLoadedStructure) plutôt qu'une
+// liste figée, pour couvrir n'importe quel tour déjà créé, quelle que soit la
+// formule du tournoi.
+async function retimePersistedFinalesSchedule(){
+  const updates=[];
+  Object.keys(state).filter(k=>k.startsWith('bracket') && state[k] && state[k].schedule).forEach(k=>{
+    state[k].schedule.forEach(m=>{
+      if(!m.id || m.status==='done' || m.status==='live') return; // ne réécrit jamais un match commencé/joué
+      const round=m.r!=null?m.r:m.round;
+      const slot=class3SlotIndexFor(m.phase, round, Math.max(0,(m.court||1)-1));
+      const t=slot!=null ? class3TimeForSlot(slot) : bracketSlotTime(round);
+      if(t && t!==m.time){ m.time=t; updates.push({id:m.id, time:t}); }
+    });
+  });
+  if(window.vboDb) await Promise.all(updates.map(u=>vboDb.setMatchTime(u.id, u.time).catch(e=>console.warn('Retime match finale:', e))));
+}
+// Décale l'heure d'un match choisi À LA MAIN par l'admin/référent (cf.
+// editMatchTime) ET de tous les matchs qui jouent après lui dans l'ordre déjà
+// défini à l'ouverture de la phase (même rang via orderKeyFn = même heure entre
+// eux : un "tour" en brassage/poules2/bracket classique, une position
+// séquentielle en classification3, cf. class3SlotIndex) : chaque rang suivant
+// est recalé à heure_choisie + (son_rang - rang_édité) * (temps de set + temps
+// de repos), plutôt que de ne déplacer QUE le match cliqué — demande explicite
+// de l'organisateur (les matchs suivants doivent "tenir compte du nouvel
+// horaire et se décaler automatiquement"). Ne touche jamais un match déjà
+// commencé/joué (même garde que canEditTime/retimePersisted*Schedule).
+function cascadeRetime(list, matchId, newTime, per, orderKeyFn){
+  const edited=(list||[]).find(x=>x.id===matchId);
+  if(!edited) return [];
+  const baseKey=orderKeyFn(edited);
+  if(baseKey==null){ if(edited.time===newTime) return []; edited.time=newTime; return [{id:matchId, time:newTime}]; }
+  const parts=newTime.split(':'), baseMin=(+parts[0])*60+(+parts[1]);
+  const updates=[];
+  (list||[]).forEach(m=>{
+    if(!m.id || m.status==='done' || m.status==='live') return;
+    const k=orderKeyFn(m);
+    if(k==null || k<baseKey) return;
+    const t=baseMin+(k-baseKey)*per, h=((Math.floor(t/60)%24)+24)%24, mm=((t%60)+60)%60;
+    const time=`${String(h).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+    if(m.time!==time){ m.time=time; updates.push({id:m.id, time}); }
+  });
+  return updates;
+}
+// Choisit, pour un match donné, la liste de matchs/rang/pas d'horaire à utiliser
+// par cascadeRetime — reflète exactement le même calcul que celui utilisé à la
+// création du planning (slotTime/bracketSlotTime/class3TimeForSlot), pour que le
+// décalage reste cohérent avec l'horaire théorique de la phase.
+function retimeContextFor(m){
+  const per=hor=>((+hor.roundMinutes)||20)+(hor.setupMinutes!=null?+hor.setupMinutes:10);
+  const parsed=parseFinalesPhase(m.phase);
+  if(parsed){
+    const hor=horaireFor('finales'), p=per(hor);
+    if(state.config.formula==='classification3'){
+      // class3TimeForSlot ne dépend que du créneau (0-11), pas de la catégorie :
+      // Principal/Consolante/Super-Consolante jouent en parallèle sur le même
+      // quadrillage horaire, chacune sur son terrain dédié — il faut donc les
+      // décaler toutes les trois ensemble, pas seulement celle du match modifié.
+      const list=activeCategories().flatMap(cat=>['','3e','Perdants','Petite'].flatMap(b=>(bracketData(cat.key,b).schedule||[])));
+      return { list, per:p, hor, orderKeyFn: class3SlotIndex };
+    }
+    const list=bracketData(parsed.catKey, parsed.branch).schedule||[];
+    return { list, per:p, hor, orderKeyFn: x=>(x.r!=null?x.r:x.round) };
+  }
+  if(m.phase==='principal'){ const hor=horaireFor('poules2'); return { list: (state.phasePrincipal&&state.phasePrincipal.schedule)||[], per: per(hor), hor, orderKeyFn: x=>x.r }; }
+  if(m.phase==='consolante'){ const hor=horaireFor('poules2'); return { list: (state.phaseConsolante&&state.phaseConsolante.schedule)||[], per: per(hor), hor, orderKeyFn: x=>x.r }; }
+  const hor=horaireFor('brassage');
+  return { list: state.schedule||[], per: per(hor), hor, orderKeyFn: x=>x.r };
+}
 // Tête de série d'une poule de brassage = son équipe au niveau le plus fort
 // (recalculé à la demande plutôt que stocké, pour rester juste même après un
 // déplacement manuel d'équipe entre poules).
@@ -1987,22 +2179,25 @@ function buildBracketMatches(phaseKey, round, pairs, posOffset=0){
 // "classification3" uniquement). Hypothèse : chaque catégorie (Principal,
 // Consolante, Super-Consolante) se joue sur UN SEUL terrain dédié, donc ses 12
 // matchs s'enchaînent strictement l'un après l'autre, dans l'ordre fixe demandé :
-// 1/4 (4) → 1/2 perdantes (2) → 1/2 gagnantes (2) → finale des perdants (1) →
-// 7e-8e (1) → petite finale 3e-4e (1) → finale (1). L'horaire est calculé une
-// fois pour toutes à la création du match (cf. buildBracketMatches ci-dessus) ;
-// seul le terrain réel reste à résoudre à l'affichage, car `court` est déjà
-// réservé à la position du match dans son tour (cf. advanceBracketIfRoundDone).
+// 1/4 (4) → demi 1 perdants (places 5-8) → demi 1 (places 1-4) → demi 2
+// perdants (places 5-8) → demi 2 (places 1-4) → places 7-8 → finale des
+// perdants (places 5-6) → petite finale (places 3-4) → finale (places 1-2).
+// Les demi-finales gagnantes/perdantes alternent par paire (demi 1 puis demi 2)
+// plutôt que d'être groupées par branche. L'horaire est calculé une fois pour
+// toutes à la création du match (cf. buildBracketMatches ci-dessus) ; seul le
+// terrain réel reste à résoudre à l'affichage, car `court` est déjà réservé à
+// la position du match dans son tour (cf. advanceBracketIfRoundDone).
 function class3SlotIndexFor(phase, round, pos0){
   if(state.config.formula!=='classification3') return null;
   const p=parseFinalesPhase(phase); if(!p) return null;
   const r=round||1;
-  if(p.branch===''&&r===1) return pos0;            // 1/4 : 0-3
-  if(p.branch==='Perdants'&&r===1) return 4+pos0;  // 1/2 perdantes : 4-5
-  if(p.branch===''&&r===2) return 6+pos0;          // 1/2 gagnantes : 6-7
-  if(p.branch==='Perdants'&&r===2) return 8;        // finale des perdants (5e-6e)
-  if(p.branch==='Petite') return 9;                 // 7e-8e
-  if(p.branch==='3e') return 10;                     // petite finale (3e-4e)
-  if(p.branch===''&&r===3) return 11;                // finale
+  if(p.branch===''&&r===1) return pos0;              // 1/4 : 0-3
+  if(p.branch==='Perdants'&&r===1) return 4+pos0*2;  // demi-finale (perdants) : 4,6
+  if(p.branch===''&&r===2) return 5+pos0*2;          // demi-finale (gagnants) : 5,7
+  if(p.branch==='Petite') return 8;                   // places 7-8
+  if(p.branch==='Perdants'&&r===2) return 9;          // finale des perdants (places 5-6)
+  if(p.branch==='3e') return 10;                       // petite finale (places 3-4)
+  if(p.branch===''&&r===3) return 11;                  // finale (places 1-2)
   return null;
 }
 function class3TimeForSlot(slot){
@@ -2050,12 +2245,27 @@ function class3MatchInfo(m){
 // de matchs du 1er tour déjà persisté pour cette catégorie.
 function bracketRoundLabel(m){
   const p=parseFinalesPhase(m.phase); if(!p) return 'Phase finale';
+  if(state.config.formula==='classification3') return class3RoundPlaceLabel(p.catKey, p.branch, m.r||1) || 'Phase finale';
   if(p.branch==='3e') return 'Petite finale (3e place)';
-  if(p.branch==='Petite') return 'Petite finale (7e-8e)';
-  if(p.branch==='Perdants') return (m.r||1)===1 ? 'Demi-finale (perdants)' : 'Finale des perdants (5e-6e)';
   const round1Count=(bracketData(p.catKey).schedule||[]).filter(x=>x.r===1).length || 1;
   const K=Math.max(2, round1Count*2);
   return roundNames(K)[(m.r||1)-1] || 'Phase finale';
+}
+// Libellé du chip "Tour N" affiché en tête des cartes capitaine/arbitre
+// (matchCard/refMatchCard) : pertinent en brassage/poules2 (vrai numéro de
+// tour de la rotation), mais "Tour 1" ne veut rien dire en phase finale — les
+// 4 matchs d'un 1/4 de finale partagent tous r=1, donc affichaient tous "Tour 1"
+// alors qu'ils sont déjà distingués plus bas par matchPhaseChip (ex: "1/4").
+// On remplace donc ici "Tour N" par le même nom de tour ("1/4"/"1/2"/"Finale"…)
+// pour les matchs de phase finale, en recalculant depuis state.schedule (pas
+// bracketData, réservé aux écrans admin — même limite que matchPhaseChip).
+function matchRoundTag(m){
+  const p=parseFinalesPhase(m.phase); if(!p) return 'Tour '+(m.round||m.r||1);
+  if(state.config.formula==='classification3') return class3RoundPlaceLabel(p.catKey, p.branch, m.round||m.r||1) || 'Phase finale';
+  if(p.branch==='3e') return 'Petite finale (3e)';
+  const round1Count=(state.schedule||[]).filter(x=>x.phase===m.phase && x.r===1).length || 1;
+  const K=Math.max(2, round1Count*2);
+  return roundNames(K)[(m.round||m.r||1)-1] || 'Phase finale';
 }
 // Dès qu'une PAIRE de matchs d'un tour du bracket débouchant sur le même match
 // du tour suivant est entièrement jouée, génère et persiste ce match suivant
@@ -2677,9 +2887,7 @@ function tournCard(t){
   actions+=`<button class="tbtn" style="color:var(--danger)" onclick="event.stopPropagation();confirmDeleteTournament('${t.id}')">🗑 Supprimer</button>`;
   return `<div class="tour">
     <div class="list-item" style="margin:0" onclick="${open}">
-      ${t.config.image
-        ? `<span class="ic has-img"><img src="${t.config.image}" alt=""></span>`
-        : `<span class="ic" style="background:${st.icBg};color:${st.icFg}">${st.ic}</span>`}
+      <span class="ic" style="background:${st.icBg};color:${st.icFg}">${st.ic}</span>
       <span style="min-width:0"><b>${t.config.name}</b><small>${sub}</small>${phaseLine}</span>
       <span class="badge ${st.badge}" style="margin-left:auto;flex:none">${st.label}</span>
     </div>
@@ -2831,12 +3039,14 @@ window.openTournament=async (id, targetScreen='orgLive')=>{
 
 /* ---------- Création wizard ---------- */
 let wizStep = 0;
-const WIZ_STEPS = ['Infos','Format & gymnases','Règles de match'];
+const WIZ_STEPS = ['Infos','Format & gymnases'];
 // Parcours complet de création (barre d'avancement commune à tous les écrans)
 // « Phases » est réglé après l'inscription et la répartition des équipes : le nombre
 // de poules en Principale (entre autres) se décide plus sereinement une fois qu'on
 // sait combien d'équipes sont réellement inscrites et comment elles sont réparties.
-const CREATE_STEPS = ['Infos','Format','Règles','Inscriptions','Répartition','Phases','Lancement'];
+// « Règles » (horaire du brassage inclus) vient après Inscriptions et Répartition :
+// le nombre de tours du brassage dépend du nombre d'équipes/poule, inconnu avant.
+const CREATE_STEPS = ['Infos','Format','Inscriptions','Répartition','Règles','Phases','Lancement'];
 function createProgArr(idx){ return CREATE_STEPS.map((_,i)=> i<idx?'done': i===idx?'cur':''); }
 // Étape réelle du parcours de création (0-3 = wizard, 4 = inscriptions, 5 = répartition, 6 = lancement)
 let createStage = 0;
@@ -2873,8 +3083,8 @@ function resumeDraft(id){
   state.teams = (d.teams||[]).map(t=>({name:t.name, level:t.level, phone:t.phone||'', captainName:t.captainName||'', present:t.present!==false}));
   state.currentDraftId=id;
   const st=d.step||0; createStage=st;
-  if(st<=2){ wizStep=st; go('wizard'); }
-  else { wizStep=2; rebuildPools(); go(st===3?'teamsRegister':st===4?'assignPools':st===5?'wizPhases':'summary'); }
+  if(st<=1){ wizStep=st; go('wizard'); }
+  else { wizStep=1; rebuildPools(); go(st===2?'teamsRegister':st===3?'assignPools':st===4?'wizRules':st===5?'wizPhases':'summary'); }
 }
 // Lancement : enregistre le tournoi dans la liste (statut « En cours ») puis génère le QR
 async function launchTournament(){
@@ -2922,7 +3132,7 @@ screens.wizard = ()=>{
   tabbar.hidden=true;
   createStage=wizStep;
   setTop('Nouveau tournoi',{step:`${wizStep+1}/${CREATE_STEPS.length}`, prog:createProgArr(wizStep)});
-  const steps=[wizInfos,wizFormat,wizRules];
+  const steps=[wizInfos,wizFormat];
   steps[wizStep]();
   wizFooter.innerHTML=wizNav();
   wizFooter.hidden=false;
@@ -2930,7 +3140,7 @@ screens.wizard = ()=>{
 function wizNav(){
   return `<div class="btn-row">
     ${wizStep>0?`<button class="btn ghost" onclick="saveWizard();wizStep--;screens.wizard();host.scrollTop=0">Précédent</button>`:''}
-    <button class="btn" onclick="wizNext()">${wizStep<2?'Continuer':'Valider le format'}</button>
+    <button class="btn" onclick="wizNext()">${wizStep<1?'Continuer':'Valider le format'}</button>
   </div>
   <button class="btn ghost sm" style="margin-top:10px;width:100%" onclick="saveDraft(true)">💾 Enregistrer et reprendre plus tard</button>`;
 }
@@ -2977,7 +3187,7 @@ function wizNext(){
     }
   }
   saveWizard();
-  if(wizStep<2){wizStep++;screens.wizard();host.scrollTop=0;} else { go('teamsRegister'); }
+  if(wizStep<1){wizStep++;screens.wizard();host.scrollTop=0;} else { go('teamsRegister'); }
 }
 
 function wizInfos(){
@@ -2988,14 +3198,6 @@ function wizInfos(){
     <div class="grid2">
       <label class="field"><span>Date</span><input id="w_date" type="date" value="${C.date}"></label>
       <label class="field"><span>Ville <span style="font-weight:500">(optionnel)</span></span><input id="w_place" value="${C.place}"></label>
-    </div>
-    <div class="field">
-      <span>Image du tournoi <span style="font-weight:500">(optionnel)</span></span>
-      <label for="w_image" class="img-pick">
-        ${C.image?`<img src="${C.image}" alt="">`:`<div class="img-ph"><span style="font-size:28px">🖼️</span><small>Ajouter une image</small></div>`}
-      </label>
-      <input id="w_image" type="file" accept="image/*" hidden onchange="pickTournImage(this)">
-      ${C.image?`<button class="btn ghost sm" style="margin-top:8px;width:100%" onclick="clearTournImage()">Retirer l'image</button>`:`<small class="muted" style="display:block;margin-top:6px;font-size:11.5px">Elle remplacera l'icône dans la liste de vos tournois.</small>`}
     </div>
     <div class="field">
       <span>Logos partenaires <span style="font-weight:500">(optionnel)</span></span>
@@ -3018,14 +3220,6 @@ function wizInfos(){
       <small class="muted" style="display:block;margin-top:6px;font-size:11.5px">Affichés de part et d'autre du QR code sur l'écran TV (gauche / droite).</small>
     </div>`;
 }
-window.pickTournImage=(input)=>{
-  const f=input.files&&input.files[0]; if(!f) return;
-  saveWizard();
-  const r=new FileReader();
-  r.onload=()=>{ state.config.image=r.result; wizInfos(); };
-  r.readAsDataURL(f);
-};
-window.clearTournImage=()=>{ saveWizard(); state.config.image=null; wizInfos(); };
 window.pickPartnerLogo=(input,n)=>{
   const f=input.files&&input.files[0]; if(!f) return;
   saveWizard();
@@ -3065,10 +3259,21 @@ function wizFormat(){
   });
   renderGymNames(); updateFormatCheck();
 }
+// Le nombre de tours du brassage est connu à ce stade (Règles vient après
+// Inscriptions et Répartition) : on affiche l'heure du dernier tour réel,
+// plutôt qu'un aperçu générique "tour 1, tour 2, tour 3…".
 window.updateSchedPreview=function(){
   const box=document.getElementById('schedPreview'); if(!box) return;
+  // Les horaires des matchs (m.time) sont figés au moment où le planning est construit
+  // (buildSchedule) : si l'organisateur modifie la durée d'un match/la mise en place/l'heure
+  // de début APRÈS avoir déjà fait sa répartition, il faut reconstruire le planning ici pour
+  // que les horaires réels suivent, pas seulement cet aperçu.
+  if(state.pools && state.pools.length) buildSchedule();
   const per=((+state.config.roundMinutes)||20)+((+state.config.setupMinutes)||10);
-  box.innerHTML=`Un tour toutes les ${per} min · Tour 1 à ${slotTime(1)}, tour 2 à ${slotTime(2)}, tour 3 à ${slotTime(3)}…`;
+  const n=(state.schedule&&state.schedule.length) ? Math.max(...state.schedule.map(m=>m.r)) : 1;
+  box.innerHTML = n>1
+    ? `Un tour toutes les ${per} min · Tour 1 à ${slotTime(1)}, dernier tour à ${slotTime(n)}`
+    : `Un tour toutes les ${per} min · Tour 1 à ${slotTime(1)}`;
 };
 function renderGymNames(){
   const n=parseInt(document.getElementById('w_gyms').value)||1;
@@ -3125,7 +3330,10 @@ function rulesCard(p, r){
       </div>
     </div>`;
 }
-function wizRules(){
+screens.wizRules = ()=>{
+  tabbar.hidden=true;
+  createStage=4;
+  setTop('Règles de la phase de brassage',{step:`5/${CREATE_STEPS.length}`, prog:createProgArr(4)});
   host.innerHTML = `
     <h3 style="font-size:19px">Règles de la phase de brassage</h3>
     <p class="lead">Ces règles s'appliquent au brassage. Celles des phases suivantes seront à définir au moment de les lancer.</p>
@@ -3161,11 +3369,22 @@ function wizRules(){
   });
   syncRoundFromTimer('b_');
   updateSchedPreview();
-}
+  wizFooter.innerHTML=`<div class="btn-row">
+      <button class="btn ghost" onclick="saveWizard();go('assignPools')">Précédent</button>
+      <button class="btn" onclick="saveWizard();go('wizPhases')">Continuer</button>
+    </div>
+    <button class="btn ghost sm" style="margin-top:10px;width:100%" onclick="saveDraft(true)">💾 Enregistrer et quitter</button>`;
+  wizFooter.hidden=false;
+};
 window.toggleSw=(id)=>{document.getElementById(id).classList.toggle('on');};
 window.toggleTimed=(p)=>{p=p||''; const on=document.getElementById('sw_'+p+'timed').classList.contains('on');
   document.getElementById(p+'timeRow').hidden=!on; document.getElementById(p+'ptsRow').hidden=on;
   const noteEl=document.getElementById(HORAIRE_ESTIMATE_NOTE[p]); if(noteEl) noteEl.hidden=on;
+  // Au temps, le chrono coupe le set à tout moment : il est courant qu'il se termine
+  // sur seulement 1 point d'écart. "2 points d'écart" n'a alors plus de sens (et
+  // empêcherait de valider un tel score) — on le décoche automatiquement, sans
+  // empêcher l'organisateur de le recocher ensuite s'il le souhaite vraiment.
+  if(on){ const gapEl=document.getElementById('sw_'+p+'gap'); if(gapEl) gapEl.classList.remove('on'); }
   if(on) syncRoundFromTimer(p);};
 // Quand le set est joué au temps, la "Durée d'un match" du bloc Horaire est
 // redondante à saisir manuellement : elle découle directement des règles de
@@ -3248,7 +3467,7 @@ screens.wizPhases = ()=>{
     </div>
     <div id="wizPhaseList" style="margin-top:14px"></div>`;
   wizFooter.innerHTML=`<div class="btn-row">
-      <button class="btn ghost" onclick="saveWizard();go('assignPools')">Précédent</button>
+      <button class="btn ghost" onclick="saveWizard();go('wizRules')">Précédent</button>
       <button class="btn" onclick="saveWizard();go('summary')">Continuer</button>
     </div>
     <button class="btn ghost sm" style="margin-top:10px;width:100%" onclick="saveDraft(true)">💾 Enregistrer et quitter</button>`;
@@ -3318,8 +3537,8 @@ window.updateFinalHint=()=>{
 /* ---------- Inscription des équipes (niveau) ---------- */
 screens.teamsRegister = ()=>{
   tabbar.hidden=true;
-  createStage=3;
-  setTop('Inscription des équipes',{step:`4/${CREATE_STEPS.length}`, prog:createProgArr(3)});
+  createStage=2;
+  setTop('Inscription des équipes',{step:`3/${CREATE_STEPS.length}`, prog:createProgArr(2)});
   const counts=LEVELS.map(l=>({...l,n:state.teams.filter(t=>t.level===l.id).length}));
   let h=`<div style="padding:0">
     <p class="lead" style="margin-top:0">Le niveau est renseigné par chaque équipe à l'inscription et sert à établir les têtes de série.</p>
@@ -3355,7 +3574,7 @@ screens.teamsRegister = ()=>{
   </div>`;
   host.innerHTML=h;
   wizFooter.innerHTML=`<div class="btn-row">
-      <button class="btn ghost" onclick="wizStep=2;go('wizard')">Précédent</button>
+      <button class="btn ghost" onclick="wizStep=1;go('wizard')">Précédent</button>
       <button class="btn" onclick="rebuildPools();go('assignPools')">Continuer → Répartition</button>
     </div>
     <button class="btn ghost sm" style="margin-top:10px;width:100%" onclick="saveDraft(true)">💾 Enregistrer et quitter</button>`;
@@ -3488,8 +3707,8 @@ window.importTeamsFile=(input)=>{
 /* ---------- Assign teams to pools ---------- */
 screens.assignPools = ()=>{
   tabbar.hidden=true;
-  createStage=4;
-  setTop('Répartition des équipes',{step:`5/${CREATE_STEPS.length}`, prog:createProgArr(4)});
+  createStage=3;
+  setTop('Répartition des équipes',{step:`4/${CREATE_STEPS.length}`, prog:createProgArr(3)});
   const G=state.config.gyms;
   const methods=[['snake','Serpentin'],['random','Aléatoire'],['manual','Manuel']];
   const canClass3 = state.teams.length===24;
@@ -3568,7 +3787,7 @@ window.setFormula=(f)=>{
   if(f==='classification3'){ state.config.pools=6; state.config.teamsPerPool=4; rebuildPools(); }
   screens.assignPools();
 };
-// Étape 6 : on ne valide que si la répartition est correcte
+// Étape 5 : on ne valide que si la répartition est correcte
 window.validateAssign=()=>{
   const n=state.teams.length, p=state.config.pools, t=state.config.teamsPerPool, cap=p*t;
   if(state.config.formula==='classification3' && (n!==24 || p!==6 || t!==4)){ toast('⚠ Classification 3 catégories nécessite exactement 6 poules de 4 équipes'); return; }
@@ -3578,7 +3797,7 @@ window.validateAssign=()=>{
   if(p>1 && cap<n){ toast(`⚠ ${n-cap} équipe(s) non placée(s) — augmentez le format`); return; }
   if(placed!==n){ toast(`⚠ ${n-placed} équipe(s) ne sont pas placées`); return; }
   if(state.pools.some(pl=>pl.teams.length<2)){ toast('⚠ Chaque poule doit avoir au moins 2 équipes'); return; }
-  go('wizPhases');
+  go('wizRules');
 };
 window.setPoolFormat=()=>{
   const pEl=document.getElementById('ap_pools'), tEl=document.getElementById('ap_tpp');
@@ -3648,7 +3867,7 @@ screens.summary = ()=>{
       <div class="summary-row"><span class="muted">Poules</span><b>${C.pools} × ${C.teamsPerPool} équipes</b></div>
       <div class="summary-row"><span class="muted">Terrains</span><b>${C.courts}</b></div>
       <div class="summary-row"><span class="muted">Répartition</span><b>${C.distribution==='snake'?'Serpentin par niveau':C.distribution==='random'?'Aléatoire':'Manuelle'}</b></div>
-      <div class="summary-row"><span class="muted">Format set</span><b>1 set à 25 pts · 2 d'écart</b></div>
+      <div class="summary-row"><span class="muted">Format set</span><b>${fmtRules(defaultRules())}</b></div>
       <div class="summary-row"><span class="muted">Phases</span><b>${C.phaseConsolante?'Brassage → Principal + Consolante → Finales':'Brassage → Phases finales'}</b></div>
     </div>
     </div>`;
@@ -3717,13 +3936,11 @@ function renderOrgHeader(){
     <div class="row1">
       <span class="badge ok" style="flex:none">● En direct</span>
       ${roleBadge(false)}
-      <span style="margin-left:auto;display:flex;align-items:center;gap:8px">
-        ${themeToggleBtn()}
-        <button class="btn ghost sm" style="flex:none" onclick="go(state.refSession?'refSpace':'dashboard')">← Mes tournois</button>
-      </span>
     </div>
+    <b>${C.name}</b>
     <div class="row2">
-      <b>${C.name}</b>
+      ${themeToggleBtn()}
+      <button class="btn ghost sm" style="flex:none" onclick="go(state.refSession?'refSpace':'dashboard')">← Mes tournois</button>
     </div>`;
   syncThemeIcon();
 }
@@ -4099,10 +4316,11 @@ function phaseNextRoundCount(nxt){
     return rs.length?Math.max(...rs):1;
   }
   if(nxt==='finales'){
-    // En classification3, chaque catégorie joue ses 12 matchs (1/4 → 1/2 perdantes
-    // → 1/2 gagnantes → finale des perdants → 7e-8e → 3e place → finale) l'un après
-    // l'autre sur un seul terrain dédié (cf. class3SlotIndexFor) : 12 créneaux
-    // successifs, pas log2(K) tours en parallèle comme en formule classique.
+    // En classification3, chaque catégorie joue ses 12 matchs (1/4 → demi 1
+    // perdants → demi 1 → demi 2 perdants → demi 2 → places 7-8 → finale des
+    // perdants → petite finale → finale) l'un après l'autre sur un seul terrain
+    // dédié (cf. class3SlotIndexFor) : 12 créneaux successifs, pas log2(K)
+    // tours en parallèle comme en formule classique.
     if(state.config.formula==='classification3') return 12;
     const Ks=[];
     if(state._finalesProposal){
@@ -4351,6 +4569,13 @@ window.confirmPhaseSwitch=async ()=>{
         // qui vient d'être choisi/confirmé ci-dessus (setHoraire), sans toucher aux poules.
         regeneratePhase2Schedules();
       }
+    } else {
+      // Déjà persisté (retour à la phase précédente puis relance) : on ne
+      // recrée surtout pas les matchs (perdrait id/scores déjà en base), mais
+      // le nouvel horaire choisi ci-dessus (setHoraire) doit tout de même
+      // s'appliquer aux matchs pas encore commencés — sinon il est silencieusement
+      // ignoré et le planning garde les heures calculées lors du 1er lancement.
+      await retimePersistedPhase2Schedule();
     }
   }
   // Idem pour le bracket : si on l'a déjà généré (ex: retour en arrière puis relance),
@@ -4358,6 +4583,11 @@ window.confirmPhaseSwitch=async ()=>{
   let alreadyPersistedFinales=false;
   if(nxt==='finales'){
     alreadyPersistedFinales = !!(state.bracketPrincipal && state.bracketPrincipal.schedule && state.bracketPrincipal.schedule.length && state.bracketPrincipal.schedule[0].id);
+    if(alreadyPersistedFinales){
+      // Même cas que poules2 ci-dessus (retour en arrière puis relance avec un
+      // nouvel horaire) : cf. retimePersistedFinalesSchedule.
+      await retimePersistedFinalesSchedule();
+    }
   }
 
   const btn=document.getElementById('phaseSwitchBtn');
@@ -4570,8 +4800,34 @@ function liveNowMatches(){
 // Sert à ce que le tour affiché sur l'écran organisateur/référent — et celui
 // poussé aux capitaines via timerSave/tournaments.syncTimer — correspondent
 // toujours à ce qui se joue vraiment sur le terrain.
+// En phase finale classique (tableau à élimination simple, plusieurs terrains
+// en parallèle), seule la branche gagnante ('') de chaque catégorie compte :
+// les branches annexes (3e place, branche perdante/petite finale en
+// classification3) ont leur propre numérotation de tour qui repart à 1
+// indépendamment du tableau principal — les mélanger avec liveNowMatches()
+// ferait retomber le tour affiché à 1 dès qu'un de ces matchs annexes est
+// généré, alors que le tableau principal a déjà avancé au tour suivant.
+// En classification3, chaque catégorie s'enchaîne au contraire sur UN SEUL
+// terrain dédié, un match à la fois (1/4 → 1/2 perdantes → 1/2 gagnantes →
+// … → Finale, cf. class3SlotIndexFor) : les 4 matchs du 1/4 partagent tous le
+// même round `r`=1 (ils feraient en temps normal un même "tour" joué en
+// parallèle sur 4 terrains), alors qu'ici ils se jouent bien l'un après
+// l'autre — sans ce cas particulier, le "Tour" affiché resterait bloqué sur 1
+// pendant tout le 1/4 (4 matchs), même en cliquant "Tour suivant" après
+// chaque match, puisque `r` ne change qu'une fois les 4 matchs terminés.
+// On utilise donc le rang séquentiel réel du match (class3SlotIndex, 0 à 11,
+// déjà unique et continu à travers toutes les branches) plutôt que `r`.
 function timerRealRound(){
-  const rs=liveNowMatches().map(m=>m.r).filter(r=>r!=null);
+  if(state.livePhase==='finales' && state.config.formula==='classification3'){
+    const slots = activeCategories().flatMap(cat=>
+      bracketBranchesFor(cat).flatMap(b=> activeRoundMatches(bracketData(cat.key,b).schedule||[]))
+    ).map(m=> class3SlotIndex(m)).filter(s=>s!=null);
+    return slots.length ? Math.min(...slots)+1 : timer.round;
+  }
+  const active = state.livePhase==='finales'
+    ? activeCategories().flatMap(cat=> activeRoundMatches(bracketData(cat.key,'').schedule||[]))
+    : liveNowMatches();
+  const rs=active.map(m=>m.r).filter(r=>r!=null);
   return rs.length ? Math.min(...rs) : timer.round;
 }
 // Phase "live" (brassage/poules2/finales) correspondant au champ m.phase
@@ -4732,7 +4988,7 @@ function timerFull(){
   return (timer.phase==='break' ? (r.breakMinutes!=null?r.breakMinutes:3) : (r.setMinutes||15)) * 60;
 }
 function timerCard(){
-  return `<div class="card" id="tmCard" style="margin-bottom:12px;text-align:center;padding:18px 16px">
+  return `<div class="card timer-side" id="tmCard" style="margin-bottom:12px;text-align:center;padding:18px 16px">
     <div style="display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">
       <span id="tmPhaseLabel">${timer.phase==='break'?'☕ Pause entre les sets':'⏱️ Set au temps'}</span><span>·</span><span>Tour <span id="tmRound">${timerRealRound()}</span></span>
     </div>
@@ -4768,6 +5024,26 @@ function paintTimer(){
   const c=document.getElementById('tmCard'); if(c) c.style.background = timeout?'var(--danger-soft)' : stopped?'var(--ok-soft)' : nearEnd?'var(--warn-soft,#f6e6c3)' : 'var(--surface)';
   const e=document.getElementById('tmEnd'); if(e){ e.style.display = isBreak?'none':''; e.disabled = timeout||stopped; }
 }
+/* Place le minuteur en dehors de la carte .app (à droite), en position fixe
+   calée sur la fenêtre, uniquement s'il y a assez de place pour qu'il ne
+   chevauche jamais le contenu (demande utilisateur : "sur écran large, le
+   minuteur est à l'extérieur"). Sinon (téléphone, ou grand écran mais pas
+   assez de place autour de la carte), il garde sa place normale, inchangée,
+   en haut de l'écran comme avant ce fonctionnement. */
+const TIMER_SIDE_WIDTH=280, TIMER_SIDE_GAP=16;
+function placeTimerSide(){
+  const card=document.getElementById('tmCard'); if(!card) return;
+  const app=document.querySelector('.app');
+  let canFloat=false, left=0;
+  if(app && window.innerWidth>=860){
+    const appRect=app.getBoundingClientRect();
+    const gutter=window.innerWidth-appRect.right;
+    if(gutter>=TIMER_SIDE_WIDTH+TIMER_SIDE_GAP){ canFloat=true; left=appRect.right+TIMER_SIDE_GAP; }
+  }
+  card.classList.toggle('timer-side-floating', canFloat);
+  card.style.left = canFloat ? left+'px' : '';
+}
+window.addEventListener('resize', ()=>{ if(document.getElementById('tmCard')) placeTimerSide(); });
 /* Audio débloqué au premier geste utilisateur (lancement du tour), réutilisé pour la sonnerie. */
 let _ac=null;
 function ensureAudio(){ try{ if(!_ac) _ac=new (window.AudioContext||window.webkitAudioContext)(); if(_ac.state==='suspended') _ac.resume(); }catch(e){ return null; } return _ac; }
@@ -4903,7 +5179,7 @@ function schedCatTag(m){
     ? `<div class="meta" style="margin-top:-2px"><span class="chip">🥈 Consolante</span></div>`
     : `<div class="meta" style="margin-top:-2px"><span class="chip">🥇 Principal</span></div>`;
 }
-function schedRow(m, showCat){
+function schedRow(m, showCat, isNext){
   const played=matchSetsPlayed(m);
   const sc = played.length ? scoreSC(m) : `<span class="vs">vs</span>`;
   // Saisie admin/référent : seuls les matchs persistés (phase de brassage,
@@ -4919,8 +5195,12 @@ function schedRow(m, showCat){
   // préciser lequel sur chaque match n'apporte rien : on retire simplement le chip.
   const oneGym=(state.config.gyms||1)===1;
   const locChip = oneGym ? '' : `<span class="chip" style="background:color-mix(in srgb, ${gymColor(m.gym)} 18%, var(--surface-2));color:${gymColor(m.gym)}">🏟️ ${m.gym}</span>`;
-  return `<div class="match ${m.status==='done'?'done':m.status==='live'?'live':'upcoming'}">
-    <div class="meta">${locChip}<span>Terrain ${m.court} · Poule ${m.pool}</span>${schedBadge(m.status)}</div>
+  // "À suivre" match par match (mode "au point", cf. screens.schedule) : même
+  // traitement que le tour entier en mode "au temps", mais ici réduit à ce
+  // seul match — bordure bleue + badge "À suivre" à la place du badge normal.
+  const badge = isNext ? `<span class="badge info" style="margin-left:auto">À suivre</span>` : schedBadge(m.status);
+  return `<div class="match ${m.status==='done'?'done':m.status==='live'?'live':isNext?'next':'upcoming'}">
+    <div class="meta">${locChip}<span>Terrain ${m.court} · Poule ${m.pool}</span>${badge}</div>
     ${showCat?schedCatTag(m):''}
     <div class="teams"><span class="t"><span>${m.a}</span>${levelBadge(m.a)}${absentBadge(m.a)}</span><span class="sc">${sc}</span><span class="t right"><span>${m.b}</span>${levelBadge(m.b)}${absentBadge(m.b)}</span></div>${refLine(m)}
     ${canEnter?`<button class="btn ghost sm" style="margin-top:8px;width:100%" onclick="openAdminScoreSheet('${m.id}')">${btnLabel}</button>`:''}
@@ -5127,19 +5407,21 @@ screens.schedule = ()=>{
     <div class="seg seg-strong">${gyms.map(g=>`<button class="${schedGym===g?'on':''}" onclick="schedGym='${g}';render('schedule')">${g!=='all'?`<span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${gymColor(g)};margin-right:5px;vertical-align:middle"></span>`:''}${lbl(g)}</button>`).join('')}</div>`}
     </div>
     ${realGyms.length<=1 ? `<p class="muted" style="margin:0 0 14px;font-size:13px">📍 Se joue à : <b style="color:${gymColor(realGyms[0])}">${realGyms[0]||'—'}</b></p>` : ''}`;
+  // Tour "à suivre" (bleu) : UNIQUEMENT pour une phase chronométrée (cf.
+  // nextRoundNumber) — tous les matchs d'un même tour y sont lancés ensemble via
+  // un chrono commun, donc le tour entier qui suit celui en cours peut passer en
+  // bleu. En phase "au point" (pas de chrono commun), des matchs de tours
+  // différents peuvent être lancés indépendamment : le "à suivre" s'applique
+  // alors match par match (nextMatchId ci-dessous), pas au tour entier. Même
+  // périmètre gymnase(s) que l'affichage ci-dessous, pour rester cohérent avec
+  // les tours réellement visibles.
+  const schedTimed = rulesFor(schedPhase==='brassage'?'brassage':'poules2').timed;
+  const schedScope = schedule.filter(m=>schedGym==='all'||m.gym===schedGym);
+  const nextR = schedTimed ? nextRoundNumber(schedScope) : null;
+  const nextMatchId = schedTimed ? null : nextMatchIdInList(schedScope);
   rounds.forEach(r=>{
     const ms=schedule.filter(m=>m.r===r&&(schedGym==='all'||m.gym===schedGym));
     if(!ms.length) return;
-    // "Tous" avec plusieurs gymnases : grouper par gymnase (terrains croissants dans
-    // chaque groupe) plutôt que de tout mélanger. Un seul gymnase sélectionné : les
-    // terrains sont simplement triés par ordre croissant.
-    const grid = (schedGym==='all' && realGyms.length>1)
-      ? realGyms.map(g=>{
-          const gm=ms.filter(m=>m.gym===g).sort((a,b)=>(a.court||0)-(b.court||0));
-          if(!gm.length) return '';
-          return `<p class="eyebrow" style="margin:10px 0 4px;color:${gymColor(g)}">🏟️ ${g}</p><div class="sched-grid" style="--n:${gm.length}">${gm.map(m=>schedRow(m,showCat)).join('')}</div>`;
-        }).join('')
-      : `<div class="sched-grid" style="--n:${ms.length}">${[...ms].sort((a,b)=>(a.court||0)-(b.court||0)).map(m=>schedRow(m,showCat)).join('')}</div>`;
     const done=ms.every(m=>m.status==='done');
     // Un tour est "en cours" si un de ses matchs l'est réellement (démarré ou
     // déjà saisi côté capitaine) — PAS simplement parce que le tour précédent
@@ -5147,22 +5429,45 @@ screens.schedule = ()=>{
     // du tour n'ait vraiment commencé, ce qui ne correspondait à rien côté
     // capitaine (son match restait "À venir" tant qu'il n'est pas démarré).
     const live=!done&&ms.some(m=>m.status==='live'||matchSetsPlayed(m).length>0);
-    const col=done?'var(--ok)':live?'var(--warn)':'var(--brand)';
-    const colSoft=done?'var(--ok-soft)':live?'var(--warn-soft)':'var(--brand-soft)';
+    const isNextRound=!done&&!live&&r===nextR;
+    // "Tous" avec plusieurs gymnases : grouper par gymnase (terrains croissants dans
+    // chaque groupe) plutôt que de tout mélanger. Un seul gymnase sélectionné : les
+    // terrains sont simplement triés par ordre croissant. En mode "au temps", quand
+    // le tour entier est "à suivre" (isNextRound), chaque match du tour l'affiche
+    // aussi individuellement (plus de pastille "À venir") — même traitement que
+    // côté TV (cf. tvGymColumn).
+    const grid = (schedGym==='all' && realGyms.length>1)
+      ? realGyms.map(g=>{
+          const gm=ms.filter(m=>m.gym===g).sort((a,b)=>(a.court||0)-(b.court||0));
+          if(!gm.length) return '';
+          return `<p class="eyebrow" style="margin:10px 0 4px;color:${gymColor(g)}">🏟️ ${g}</p><div class="sched-grid" style="--n:${gm.length}">${gm.map(m=>schedRow(m,showCat,m.id===nextMatchId||isNextRound)).join('')}</div>`;
+        }).join('')
+      : `<div class="sched-grid" style="--n:${ms.length}">${[...ms].sort((a,b)=>(a.court||0)-(b.court||0)).map(m=>schedRow(m,showCat,m.id===nextMatchId||isNextRound)).join('')}</div>`;
+    const col=done?'var(--ok)':live?'var(--warn)':isNextRound?'var(--info)':'var(--brand)';
+    const colSoft=done?'var(--ok-soft)':live?'var(--warn-soft)':isNextRound?'var(--info-soft)':'var(--brand-soft)';
     const collapsed=isSchedRoundCollapsed(r);
     // Badge de statut affiché seulement replié : déplié, les matchs du tour
     // (et le cadre coloré) montrent déjà l'état en détail.
-    const roundBadge = collapsed ? `<span class="badge ${done?'ok':live?'warn':'wait'}">${done?'Terminé':live?'● En cours':'À venir'}</span>` : '';
+    const roundBadge = collapsed ? `<span class="badge ${done?'ok':live?'warn':isNextRound?'info':'wait'}">${done?'Terminé':live?'● En cours':isNextRound?'À suivre':'À venir'}</span>` : '';
+    // Tous les matchs d'un même tour se jouent en parallèle à la même heure : on
+    // édite donc cette heure UNE fois pour tout le tour (pas par match), via
+    // n'importe quel match pas encore joué de ce tour comme point d'ancrage —
+    // cascadeRetime se charge de reporter la même heure sur les autres matchs du
+    // tour et de décaler tous les tours suivants (cf. editMatchTime).
+    const roundAnchor = ms.find(x=>x.id && x.status!=='done' && x.status!=='live');
+    const roundTimeBtn = roundAnchor
+      ? `<button style="all:unset;cursor:pointer;margin-left:auto;color:var(--muted);font-weight:600" onclick="event.stopPropagation();editMatchTime('${roundAnchor.id}','${ms[0].time||''}')" title="Modifier l'heure de ce tour">🕒 ${ms[0].time} ✏️</button>`
+      : `<span class="count" style="margin-left:auto;color:var(--muted);font-weight:600">${ms[0].time}</span>`;
     h+=`<div class="round${collapsed?'':' open'}" style="--round-col:${col};--round-bg:${colSoft}">
       <div class="gymhead" style="cursor:pointer" onclick="toggleSchedRound(${r})">
         <span class="dot" style="background:${col}"></span><h3>Tour ${r}</h3>${roundBadge}
-        <span class="count" style="margin-left:auto;color:var(--muted);font-weight:600">${ms[0].time}</span>
+        ${roundTimeBtn}
         <span class="btn ghost sm" style="padding:4px 9px;margin-left:8px;font-size:12px;line-height:1" aria-label="${collapsed?'Déplier':'Réduire'} le tour ${r}">${collapsed?'▸':'▾'}</span></div>
       ${!collapsed?grid:''}</div>`;
   });
   h+=`</div>`;
   host.innerHTML=h;
-  if(showLiveTimer) paintTimer();
+  if(showLiveTimer){ paintTimer(); placeTimerSide(); }
 };
 
 // === Écran TV/affichage (gymnase) ===
@@ -5205,14 +5510,13 @@ function tvColumns(matches){
 }
 function tvRoundLabel(m){
   const p=parseFinalesPhase(m.phase); if(!p) return 'Tour '+(m.r||1);
+  if(state.config.formula==='classification3') return class3RoundPlaceLabel(p.catKey, p.branch, m.r||1) || 'Phase finale';
   if(p.branch==='3e') return 'Petite finale (3e place)';
-  if(p.branch==='Petite') return 'Petite finale (7e-8e)';
-  if(p.branch==='Perdants') return (m.r||1)===1 ? 'Demi-finale (perdants)' : 'Finale des perdants (5e-6e)';
   const round1Count=(state.schedule||[]).filter(x=>x.phase===m.phase && x.r===1).length || 1;
   const K=Math.max(2, round1Count*2);
   return roundNames(K)[(m.r||1)-1] || 'Phase finale';
 }
-function tvMatchRow(m){
+function tvMatchRow(m, isNext){
   const played=matchSetsPlayed(m);
   const sc=played.length?scoreSC(m):`<span class="tv-vs">vs</span>`;
   const refHtml=m.ref?`<div class="tv-match-ref"><span class="tv-ref-ic">${ICON.whistle}</span>Arbitre : <b>${m.ref}</b></div>`
@@ -5230,8 +5534,12 @@ function tvMatchRow(m){
   const metaTag=m.pool ? `<span>Poule ${m.pool}</span>` : `<span>${tvRoundLabel(m)}</span>`;
   const courtTag = m.pool ? `<span>Terrain ${m.court}</span>` : (ci3?`<span>Terrain ${ci3.court}</span>`:'');
   const timeTag = ci3 ? `<span>🕒 ${ci3.time}</span>` : '';
-  return `<div class="tv-match ${m.status==='live'?'live':m.status==='done'?'done':''}" data-mid="${m.id}">
-    <div class="tv-match-meta">${courtTag}${metaTag}${timeTag}${schedBadge(m.status)}</div>
+  // Même bannière "En cours"/"À suivre" que côté organisateur (cf. bm()) : orange
+  // pour le match en cours, bleu pour celui qui doit se jouer juste après.
+  const bannerHtml = m.status==='live' ? `<div class="tv-matchBanner tv-matchBanner-live">En cours</div>` : (isNext ? `<div class="tv-matchBanner tv-matchBanner-next">À suivre</div>` : '');
+  return `<div class="tv-match ${m.status==='live'?'live':m.status==='done'?'done':''}${isNext?' next':''}" data-mid="${m.id}">
+    ${bannerHtml}
+    <div class="tv-match-meta">${courtTag}${metaTag}${timeTag}${isNext?'':schedBadge(m.status)}</div>
     <div class="tv-teams"><span class="tv-team">${m.a}${absentBadge(m.a)}</span><span class="tv-score">${sc}</span><span class="tv-team tv-team-right">${m.b}${absentBadge(m.b)}</span></div>
     ${refHtml}
   </div>`;
@@ -5288,26 +5596,71 @@ function tvGymColumn(matches){
   // pas regroupés à la fin, pour que la petite finale apparaisse bien
   // sous la finale correspondante (comme côté organisateur).
   const spinoffOf={'':'3e', 'Perdants':'Petite'};
-  const spinoffLabel={'3e':'Petite finale (3e place)', 'Petite':'Petite finale (7e-8e)'};
   const branches=[...new Set(matches.filter(m=>!isSpinoff(m)).map(branchOf))]
     .sort((a,b)=>(branchOrder[a]??0)-(branchOrder[b]??0));
   const groups=[];
+  // En phases finales (bracket), un bloc par match (et non par tour entier) :
+  // 2 matchs qui partagent le même tour (ex. les 2 demi-finales, ou en
+  // classification3 les places 21-24/13-16) ne se jouent pas forcément en même
+  // temps (classique : un seul terrain dispo, cf. editMatchTime ; classification3 :
+  // un seul terrain DÉDIÉ par catégorie, les matchs s'enchaînent toujours l'un
+  // après l'autre, cf. class3SlotIndexFor). Les fusionner sous un bloc/horaire
+  // unique serait donc trompeur ; un bloc par match permet à chacun d'afficher
+  // son propre horaire et d'être trié chronologiquement (ci-dessous).
+  // En revanche, en brassage/principal/consolante (phases de poules), tous les
+  // matchs d'un même tour se jouent bien au même horaire (un seul créneau par
+  // tour, cf. buildSchedule/makeSchedule) : ils doivent donc rester regroupés
+  // sous un seul bloc "Tour N", comme sur l'écran de planning organisateur.
   branches.forEach(b=>{
     const rounds=[...new Set(matches.filter(m=>!isSpinoff(m) && branchOf(m)===b).map(m=>m.r))]
       .sort((a,c)=>(+a)-(+c));
     rounds.forEach(r=>{
       const ms=matches.filter(m=>!isSpinoff(m) && branchOf(m)===b && m.r===r);
-      groups.push({label: ms.length?tvRoundLabel(ms[0]):`Tour ${r}`, ms});
+      if(!ms.length) return;
+      if(parseFinalesPhase(ms[0].phase)) ms.forEach(m=>groups.push({label:tvRoundLabel(m), ms:[m]}));
+      else groups.push({label:tvRoundLabel(ms[0]), ms});
     });
     const sb=spinoffOf[b];
     const sms=matches.filter(m=>branchOf(m)===sb);
-    if(sms.length) groups.push({label:spinoffLabel[sb], ms:sms});
+    sms.forEach(m=>groups.push({label:tvRoundLabel(m), ms:[m]}));
   });
+  // Les 12 créneaux d'une catégorie classification3 s'enchaînent sur UN SEUL
+  // terrain, en alternant branche gagnante et perdante (cf. class3SlotIndexFor :
+  // 1/4 → demi 1 perdants → demi 1 → demi 2 perdants → demi 2 → places 7-8 →
+  // finale perdants → petite finale → finale) : l'ordre "toute la branche
+  // gagnante, puis toute la branche perdante" ci-dessus ne respecte pas cette
+  // chronologie réelle. Pour le format classique, un tour retardé manuellement
+  // (cf. ci-dessus) peut aussi se retrouver après un tour suivant. Dans les deux
+  // cas, on retrie donc les groupes par horaire pour que l'écran TV affiche les
+  // matchs dans l'ordre où ils se jouent effectivement.
+  if(groups.length && parseFinalesPhase((groups[0].ms[0]||{}).phase)){
+    groups.sort((g1,g2)=>(g1.ms[0]?.time||'').localeCompare(g2.ms[0]?.time||''));
+  }
+  // Même logique "À suivre" que côté organisateur (cf. nextFinalesMatchId) : ici
+  // `matches` est déjà la colonne d'une seule catégorie (toutes branches confondues,
+  // cf. tvFinalesCats), donc directement utilisable sans refiltrage.
+  const isPoolCol = groups.length && !parseFinalesPhase((groups[0].ms[0]||{}).phase);
+  const nextId = (groups.length && parseFinalesPhase((groups[0].ms[0]||{}).phase)) ? nextMatchIdInList(matches) : null;
+  // En phase de poules (brassage/principal/consolante), le "à suivre" dépend du
+  // réglage "au temps"/"au point" de cette phase (cf. rulesForMatchPhase), même
+  // logique que côté organisateur (cf. nextRoundNumber/nextMatchIdInList) : ici
+  // `matches` est déjà la colonne d'un seul gymnase, donc directement utilisable
+  // sans refiltrage. Au temps -> tout le tour suivant passe en bleu ; au point ->
+  // bleu match par match (pas de chrono commun, des tours différents peuvent être
+  // lancés indépendamment).
+  const poolTimed = isPoolCol && rulesForMatchPhase(groups[0].ms[0].phase).timed;
+  const nextR = poolTimed ? nextRoundNumber(matches) : null;
+  const nextPoolMatchId = (isPoolCol && !poolTimed) ? nextMatchIdInList(matches) : null;
   const roundsHtml=groups.map(({label,ms:raw})=>{
-    const ms=raw.sort((a,b)=>(a.court||0)-(b.court||0));
+    // Tri par horaire réel (et non par position de terrain) : en classification3,
+    // chaque match d'un même tour a son propre horaire (cf. class3TimeForSlot) et
+    // peut avoir été décalé individuellement par l'organisateur (cascadeRetime) ---
+    // le numéro de terrain (court) ne reflète alors plus l'ordre chronologique réel.
+    const ms=raw.sort((a,b)=>(a.time||'').localeCompare(b.time||'') || (a.court||0)-(b.court||0));
     const done=ms.every(m=>m.status==='done');
     const live=!done&&ms.some(m=>m.status==='live'||matchSetsPlayed(m).length>0);
-    const col=done?'var(--ok)':live?'var(--warn)':'var(--brand)';
+    const isNextRound=!done&&!live&&ms[0].r===nextR;
+    const col=done?'var(--ok)':live?'var(--warn)':isNextRound?'var(--info)':'var(--brand)';
     // En classification3, pour les phases de finales (pas le brassage), chaque
     // match du groupe a son propre horaire (affiché par tvMatchRow) : un horaire
     // unique ici ne montrerait que celui du 1er match du groupe et serait
@@ -5316,7 +5669,7 @@ function tvGymColumn(matches){
     const groupTime = isClass3Finals ? null : ms[0].time;
     return `<div class="tv-round" style="--round-col:${col}">
       <div class="tv-round-head"><span class="tv-dot" style="background:${col}"></span><b>${label}</b>${groupTime?`<span class="tv-round-time">${groupTime}</span>`:''}</div>
-      ${ms.map(tvMatchRow).join('')}
+      ${ms.map(m=>tvMatchRow(m, m.id===nextId || m.id===nextPoolMatchId || isNextRound)).join('')}
     </div>`;
   }).join('');
   return `<div class="tv-col">
@@ -5331,22 +5684,86 @@ function tvTickClock(){
 // Défilement automatique lent : personne n'est devant l'écran pour scroller,
 // donc si le planning dépasse la hauteur visible, on le fait défiler seul
 // jusqu'en bas puis on revient en haut (avec une pause aux deux extrémités).
-let _tvScrollTimer=null, _tvScrollPauseUntil=0;
+let _tvScrollRaf=null, _tvScrollPauseUntil=0, _tvScrollLastTs=0, _tvScrollFrac=0;
 // Signature d'un match (statut + sets joués) : permet de détecter, d'un
 // rafraîchissement TV (~10s) à l'autre, quel match vient d'être mis à jour,
 // pour y ramener le défilement au lieu de rester sur une position arbitraire.
 let _tvLastSnap=null;
 function tvMatchSig(m){ return m.status+'|'+JSON.stringify(matchSetsPlayed(m)); }
+// Vitesse réglable (cf. tvAdjustScrollSpeed) : persistée dans state.config,
+// donc partagée par tous les écrans qui affichent ce tournoi, au prochain
+// rafraîchissement (~10s) pour les appareils autres que celui qui a fait le
+// réglage.
+const TV_SPEED_LEVELS=[3,4,5,6,7,8,9,10];
+function tvSpeedLabel(){ return (state.config.tvScrollSpeed||3)+'×'; }
+window.tvAdjustScrollSpeed=async(delta)=>{
+  const cur=state.config.tvScrollSpeed||3;
+  let i=TV_SPEED_LEVELS.indexOf(cur); if(i<0) i=TV_SPEED_LEVELS.indexOf(3);
+  i=Math.max(0, Math.min(TV_SPEED_LEVELS.length-1, i+delta));
+  state.config.tvScrollSpeed=TV_SPEED_LEVELS[i];
+  document.querySelectorAll('[data-tv-speed]').forEach(el=>el.textContent=tvSpeedLabel());
+  if(_tvScrollRaf) tvStartAutoScroll(); // reprend tout de suite avec la nouvelle vitesse
+  // L'écran TV est un affichage PUBLIC (ouvert via ?tv=CODE, jamais une session
+  // admin/référent connectée, cf. readTvCodeFromUrl) : vboDb.save (tournaments.save)
+  // exige une session et échouerait silencieusement ici (state.tournaments est
+  // toujours vide sur cet écran, donc `t` ci-dessous serait introuvable) — sans
+  // ce point d'entrée public dédié, le réglage n'était jamais vraiment persisté
+  // et le prochain rafraîchissement (~10s, liveRefreshTick) ou rechargement de
+  // la page le remplaçait par l'ancienne valeur enregistrée côté serveur.
+  if(state.tvCode){
+    try{ await api.setTvScrollSpeed(state.tvCode, state.config.tvScrollSpeed); }
+    catch(e){ console.warn('Vitesse défilement TV:', e); toast('⚠️ Enregistrement cloud échoué — réessayez'); }
+    return;
+  }
+  const t=state.tournaments.find(x=>x.id===state.currentDraftId);
+  if(window.vboDb && t && vboDb.isUuid(t.id)){
+    try{
+      // t.config est une copie distincte de state.config (cf. openTournament) :
+      // sans cette resynchronisation, toRow(t) sauvegarderait l'ancienne config
+      // et écraserait au passage ce réglage (cf. même piège dans confirmPhaseSwitch).
+      t.config=JSON.parse(JSON.stringify(state.config));
+      await vboDb.save(t, {});
+    }catch(e){ console.warn('Vitesse défilement TV:', e); toast('⚠️ Enregistrement cloud échoué — réessayez'); }
+  }
+};
+// requestAnimationFrame + delta-temps (plutôt qu'un setInterval(…,70) à pas
+// fixe) : un pas fixe en pixels par tick donne des sauts d'autant plus gros
+// (donc perceptiblement saccadés) que la vitesse choisie est élevée, et le
+// tick à 70ms (~14 images/s) est de toute façon plus lent que le rafraîchissement
+// de l'écran — ici on avance de pxPerSec*dt à chaque frame réelle, ce qui lisse
+// le mouvement quel que soit le niveau de vitesse ou le taux de rafraîchissement.
 function tvStartAutoScroll(){
-  clearInterval(_tvScrollTimer);
+  if(_tvScrollRaf) cancelAnimationFrame(_tvScrollRaf);
   _tvScrollPauseUntil=Date.now()+3000;
-  _tvScrollTimer=setInterval(()=>{
-    if(Date.now()<_tvScrollPauseUntil) return;
-    const max=host.scrollHeight-host.clientHeight;
-    if(max<=10) return;
-    if(host.scrollTop>=max-1){ _tvScrollPauseUntil=Date.now()+5000; host.scrollTop=0; return; }
-    host.scrollTop+=1;
-  }, 70);
+  _tvScrollLastTs=0;
+  _tvScrollFrac=0;
+  const tick=(ts)=>{
+    const dt = _tvScrollLastTs ? Math.min(ts-_tvScrollLastTs, 100) : 16.7;
+    _tvScrollLastTs=ts;
+    if(Date.now()>=_tvScrollPauseUntil){
+      const max=host.scrollHeight-host.clientHeight;
+      if(max>10){
+        if(host.scrollTop>=max-1){ _tvScrollPauseUntil=Date.now()+5000; host.scrollTop=0; _tvScrollFrac=0; }
+        else{
+          // 1000/70 ≈ px/s pour une vitesse ×1, afin de garder le même rythme
+          // perçu qu'avec l'ancien setInterval(…,70) à vitesse égale. Le pas par
+          // frame (ex. 0,48px à ×2 pour un rafraîchissement 60Hz) est très
+          // inférieur à 1px : scrollTop étant arrondi par le navigateur à chaque
+          // écriture, un += direct de cette fraction est systématiquement
+          // ré-arrondi à l'identique et le défilement ne bouge jamais (vérifié :
+          // 50 += de 0,477 de suite laissent scrollTop strictement inchangé).
+          // On accumule donc la fraction côté JS et on n'écrit dans le DOM que
+          // lorsqu'elle atteint au moins 1px entier.
+          const pxPerSec=(state.config.tvScrollSpeed||3)*(1000/70);
+          _tvScrollFrac+=pxPerSec*dt/1000;
+          const whole=Math.floor(_tvScrollFrac);
+          if(whole>0){ host.scrollTop+=whole; _tvScrollFrac-=whole; }
+        }
+      }
+    }
+    _tvScrollRaf=requestAnimationFrame(tick);
+  };
+  _tvScrollRaf=requestAnimationFrame(tick);
 }
 screens.tv = ()=>{
   setTop(null); tabbar.hidden=true;
@@ -5392,6 +5809,12 @@ screens.tv = ()=>{
         ${tvQrHtml}
         <div class="tv-header-side tv-header-right">
           <div class="tv-clock-row">
+            <div class="tv-speed-ctl" title="Vitesse de défilement">
+              <span class="tv-speed-lbl">Défilement</span>
+              <button type="button" class="tv-speed-btn" aria-label="Ralentir le défilement" onclick="tvAdjustScrollSpeed(-1)">−</button>
+              <b data-tv-speed>${tvSpeedLabel()}</b>
+              <button type="button" class="tv-speed-btn" aria-label="Accélérer le défilement" onclick="tvAdjustScrollSpeed(1)">+</button>
+            </div>
             <div class="tv-clock" id="tvClock"></div>
             ${themeToggleBtn()}
           </div>
@@ -5404,13 +5827,23 @@ screens.tv = ()=>{
     <div class="tv-cols${cols.length<=1?' tv-cols-single':''}" style="--n:${Math.max(cols.length,1)}">
       ${cols.length ? cols.map(c=>tvGymColumn(c.matches)).join('') : '<p class="tv-empty">Planning pas encore disponible.</p>'}
     </div>
+    <div id="tvScrollSpacer">${(state.config.partnerLogo1||state.config.partnerLogo2)?`<div class="tv-spacer-partners">${tvPartner(state.config.partnerLogo1,'left')}${tvPartner(state.config.partnerLogo2,'right')}</div>`:''}</div>
   </div>`;
+  // Espace vide ajouté en bas du contenu défilant pour que le défilement auto
+  // puisse continuer après la dernière ligne, jusqu'à ce qu'elle arrive au
+  // milieu de l'écran plutôt que de s'arrêter collée en bas (cf. tvStartAutoScroll,
+  // qui s'arrête quand scrollTop atteint scrollHeight-clientHeight, désormais
+  // repoussé de cette hauteur) — les logos partenaires y sont réaffichés en
+  // haut (cf. .tv-spacer-partners) pour leur donner une seconde visibilité
+  // pendant la pause de défilement, en plus du bandeau fixe du haut d'écran.
+  const spacerEl=document.getElementById('tvScrollSpacer');
+  if(spacerEl) spacerEl.style.height=Math.round(host.clientHeight/2)+'px';
   const updatedEl = updatedId ? host.querySelector(`[data-mid="${updatedId}"]`) : null;
   if(updatedEl){ updatedEl.scrollIntoView({behavior:'smooth', block:'center'}); _tvScrollPauseUntil=Date.now()+6000; }
   else { host.scrollTop=prevScroll; }
   tvTickClock();
   if(!window._tvClockTimer) window._tvClockTimer=setInterval(tvTickClock, 1000);
-  if(!_tvScrollTimer) tvStartAutoScroll();
+  if(!_tvScrollRaf) tvStartAutoScroll();
   if(state.joinCode){
     const qrBox=document.getElementById('tvQrCode');
     if(qrBox){ try{ new QRCode(qrBox,{text:buildJoinUrl(state.joinCode),width:88,height:88,colorDark:'#141a2e',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H}); }catch(e){} }
@@ -5888,6 +6321,59 @@ function categoryFullRanking(catKey){
   }
   return rows.filter(r=>r.t);
 }
+// Cœur du calcul "match suivant" : à partir d'une liste de matchs déjà filtrée sur
+// UNE catégorie/colonne (toutes branches confondues), triée par horaire réel (seul
+// ordre fiable, cf. commentaires de tvGymColumn), trouve l'ancre (dernier match live,
+// sinon dernier terminé) puis le premier match non commencé après cette ancre.
+// Partagé par nextFinalesMatchId (écran organisateur) et tvGymColumn (écran TV), qui
+// n'ont pas la même source de données (state.bracketXxx vs state.schedule) mais
+// doivent appliquer exactement la même règle pour rester cohérents entre les 2 écrans.
+function nextMatchIdInList(list){
+  const all=(list||[]).filter(m=>m.a && m.b);
+  if(!all.length) return null;
+  const sorted=all.slice().sort((x,y)=>(x.time||'').localeCompare(y.time||'') || (x.r||0)-(y.r||0) || (x.court||0)-(y.court||0));
+  let anchorIdx=null;
+  for(let i=sorted.length-1;i>=0;i--){ if(sorted[i].status==='live'){ anchorIdx=i; break; } }
+  if(anchorIdx==null) for(let i=sorted.length-1;i>=0;i--){ if(sorted[i].status==='done'){ anchorIdx=i; break; } }
+  if(anchorIdx==null) return null;
+  const next=sorted.slice(anchorIdx+1).find(m=>m.status!=='done' && m.status!=='live');
+  return next ? next.id : null;
+}
+// Tour de phase de poules (brassage/principal/consolante) qui doit être joué juste
+// après celui en cours — UNIQUEMENT pour une phase CHRONOMÉTRÉE (cf. appelants, qui
+// ne doivent invoquer cette fonction que si rulesFor(...).timed est vrai) : tous les
+// matchs d'un même tour y sont lancés ensemble via un chrono commun, donc dès qu'UN
+// match du tour précédent est lancé (ou terminé), ce tour est considéré comme démarré
+// et peut servir d'ancre pour marquer le tour suivant "à suivre". En phase "au point"
+// (pas de chrono commun), des matchs de tours différents peuvent être lancés de façon
+// indépendante : le "à suivre" s'applique alors match par match (cf.
+// nextMatchIdInList), pas au tour entier — nextRoundNumber ne doit donc pas être
+// utilisée dans ce cas. Partagée par l'écran de planning organisateur (schedScreen)
+// et l'écran TV (tvGymColumn), qui doivent rester visuellement cohérents.
+function nextRoundNumber(list){
+  const rounds=[...new Set((list||[]).map(m=>m.r))].filter(r=>r!=null).sort((a,b)=>a-b);
+  if(!rounds.length) return null;
+  const statusOf=r=>{
+    const ms=list.filter(m=>m.r===r);
+    if(ms.every(m=>m.status==='done')) return 'done';
+    return ms.some(m=>m.status==='live'||matchSetsPlayed(m).length>0) ? 'live' : 'wait';
+  };
+  let anchorIdx=null;
+  for(let i=rounds.length-1;i>=0;i--){ if(statusOf(rounds[i])!=='wait'){ anchorIdx=i; break; } }
+  if(anchorIdx==null) return null;
+  const nextIdx=anchorIdx+1;
+  if(nextIdx>=rounds.length) return null;
+  return statusOf(rounds[nextIdx])==='wait' ? rounds[nextIdx] : null;
+}
+// Match de phase finale qui doit se jouer juste après celui en cours (ou, à défaut,
+// juste après le dernier terminé) — toutes les branches de la catégorie (gagnante +
+// perdante + spin-offs 3e/Petite) sont considérées ensemble. Mis en évidence par
+// bm() (contour bleu + "À suivre").
+function nextFinalesMatchId(catKey){
+  const cat=activeCategories().find(c=>c.key===catKey);
+  if(!cat) return null;
+  return nextMatchIdInList(bracketBranchesFor(cat).flatMap(b=>bracketData(catKey,b).schedule||[]));
+}
 screens.bracket = ()=>{
   setTop(null); renderTabs('bracket');
   if(!activeCategories().some(c=>c.key===bracketCat)) bracketCat=activeCategories()[0].key;
@@ -5901,6 +6387,7 @@ screens.bracket = ()=>{
   if(finalesProp && finalesProp.K===br.K) br.first=finalesProp.pairs.map(p=>p.slice());
   const names=roundNames(br.K);
   const hasThird=br.K>=4;
+  const nextMatchId=nextFinalesMatchId(bracketCat);
   const F=rulesFor('finales');
   const nSets=F.sets||1;
   const fmtNote=fmtRules(F);
@@ -5937,7 +6424,8 @@ screens.bracket = ()=>{
   let thirdBlockHtml='';
   if(hasThird){
     const m3=(bracketData(bracketCat,'3e').schedule||[])[0];
-    if(m3) thirdBlockHtml=`<div class="third-finale"><h4>🥉 Petite finale</h4>${bm(m3.a, m3.b, m3)}</div>`;
+    const thirdTitle = state.config.formula==='classification3' ? class3RoundPlaceLabel(bracketCat,'3e') : 'Petite finale';
+    if(m3) thirdBlockHtml=`<div class="third-finale"><h4>🥉 ${thirdTitle}</h4>${bm(m3.a, m3.b, m3, m3.id===nextMatchId)}</div>`;
   }
   let cols='';
   for(let ci=0; ci<names.length; ci++){
@@ -5955,11 +6443,11 @@ screens.bracket = ()=>{
     let inner;
     if(round===1) inner=br.first.map(([a,b],i)=>{
       const m=real.find(x=>(x.court||i+1)===i+1);
-      return rm(wrapFinale(m ? bm(m.a,m.b,m) : bm(a||'À déterminer', b||'À déterminer')));
+      return rm(wrapFinale(m ? bm(m.a,m.b,m,m.id===nextMatchId) : bm(a||'À déterminer', b||'À déterminer')));
     }).join(''); // aperçu avant lancement
     else inner=Array.from({length:nMatches}, (_,i)=>{
       const m=real.find(x=>(x.court||i+1)===i+1);
-      return rm(wrapFinale(m ? bm(m.a,m.b,m) : bm('À déterminer','À déterminer')));
+      return rm(wrapFinale(m ? bm(m.a,m.b,m,m.id===nextMatchId) : bm('À déterminer','À déterminer')));
     }).join('');
     // Rappel de l'horaire de départ — uniquement sur le 1er tour : les tours suivants
     // démarrent dès que le tour précédent est joué, donc leur horaire théorique n'a
@@ -5968,7 +6456,8 @@ screens.bracket = ()=>{
     // sur sa carte (cf. bm/class3MatchInfo) — un unique badge de tour ne montrerait
     // que l'horaire du 1er match et serait trompeur pour les 3 autres.
     const roundTime = (round===1 && state.config.formula!=='classification3') ? (real.length ? real[0].time : bracketSlotTime(round)) : null;
-    cols+=`<div class="round"><div class="round-head"><h4>${names[ci]}</h4>${roundTime?`<div class="rtime">🕒 ${roundTime}</div>`:''}</div><div class="rmatches">${inner}</div></div>`;
+    const roundTitle = state.config.formula==='classification3' ? class3RoundPlaceLabel(bracketCat,'',round) : names[ci];
+    cols+=`<div class="round"><div class="round-head"><h4>${roundTitle}</h4>${roundTime?`<div class="rtime">🕒 ${roundTime}</div>`:''}</div><div class="rmatches">${inner}</div></div>`;
   }
   const rw=164+nSets*20;
   // Branche perdante (formule classification3 uniquement) : affichée sous le tableau
@@ -5982,15 +6471,16 @@ screens.bracket = ()=>{
     const final5=lSched.find(m=>m.r===2);
     const petite=(bracketData(bracketCat,'Petite').schedule||[])[0];
     if(semis.length){
-      const semisHtml=semis.map(m=>rm(bm(m.a,m.b,m))).join('');
-      const finalHtml=rm(bm(final5?final5.a:'À déterminer', final5?final5.b:'À déterminer', final5));
+      const semisHtml=semis.map(m=>rm(bm(m.a,m.b,m,m.id===nextMatchId))).join('');
+      const finalHtml=rm(bm(final5?final5.a:'À déterminer', final5?final5.b:'À déterminer', final5, !!final5 && final5.id===nextMatchId));
+      const P=class3PlaceOffset(bracketCat);
       losingBranchHtml = `
-      <p class="eyebrow" style="margin:16px 0 8px">🥈 Branche perdante (5e à 8e place)</p>
+      <p class="eyebrow" style="margin:16px 0 8px">Branche perdante (${P+4}e à ${P+7}e place)</p>
       <div class="bracket" style="--rw:${rw}px">
-        <div class="round"><div class="round-head"><h4>Demi-finale (perdants)</h4></div><div class="rmatches">${semisHtml}</div></div>
-        <div class="round"><div class="round-head"><h4>Finale des perdants</h4></div><div class="rmatches">${finalHtml}</div></div>
+        <div class="round"><div class="round-head"><h4>${class3RoundPlaceLabel(bracketCat,'Perdants',1)}</h4></div><div class="rmatches">${semisHtml}</div></div>
+        <div class="round"><div class="round-head"><h4>${class3RoundPlaceLabel(bracketCat,'Perdants',2)}</h4></div><div class="rmatches">${finalHtml}</div></div>
       </div>
-      ${petite?`<div class="card" style="margin-top:10px;max-width:${rw}px"><h4 style="margin:0 0 6px">🥉 Petite finale (7e-8e)</h4>${bm(petite.a,petite.b,petite)}</div>`:''}`;
+      ${petite?`<div class="card" style="margin-top:10px;max-width:${rw}px"><h4 style="margin:0 0 6px">${class3RoundPlaceLabel(bracketCat,'Petite')}</h4>${bm(petite.a,petite.b,petite,petite.id===nextMatchId)}</div>`:''}`;
     }
   }
   // Chrono visible ici aussi quand les phases finales se jouent au temps —
@@ -5999,7 +6489,7 @@ screens.bracket = ()=>{
   const showLiveTimer = liveRules().timed && state.livePhase==='finales';
   host.innerHTML=`<div style="padding:0">
     <h3 style="font-size:19px;margin-bottom:4px">Phase finale · ${catLabel}</h3>
-    <p class="lead" style="margin-top:0">${br.K} équipes qualifiées · départ en ${names[0]==='Finale'?'finale directe':names[0]+' de finale'}.</p>
+    <p class="lead" style="margin-top:0">${br.K} équipes qualifiées · ${state.config.formula==='classification3' ? class3RoundPlaceLabel(bracketCat,'',1) : 'départ en '+(names[0]==='Finale'?'finale directe':names[0]+' de finale')}.</p>
     <p class="muted" style="margin:-4px 0 var(--pad-y);font-size:12px">🏆 Règles des finales : <b>${fmtNote}</b></p>
     ${showLiveTimer?timerCard():''}
     ${catSeg}
@@ -6011,7 +6501,7 @@ screens.bracket = ()=>{
       <small class="muted">${started?'Appuyez sur un match pour saisir son score. Le tour suivant se génère automatiquement une fois le tour en cours terminé.':'Aperçu basé sur le classement actuel — les matchs seront créés au lancement des phases finales.'}</small>
     </div>
   </div>`;
-  if(showLiveTimer) paintTimer();
+  if(showLiveTimer){ paintTimer(); placeTimerSide(); }
   // Les stades (1/8, 1/4, 1/2, Finale) restent visibles au défilement, figés juste
   // sous le volet Principal/Consolante : hauteur mesurée dynamiquement (dépend du
   // padding --pad-y, différent mobile/desktop) plutôt que codée en dur.
@@ -6034,7 +6524,39 @@ screens.bracket = ()=>{
     }
   });
 };
-function bm(a, b, m){
+// Modifie l'heure prévue d'un match pas encore joué (brassage, poules2 ou
+// phase finale), pour que l'admin/référent puisse choisir lui-même l'ordre de
+// passage des matchs (demande utilisateur) plutôt que de subir l'horaire
+// calculé automatiquement (slotTime/bracketSlotTime/class3TimeForSlot) — ne
+// touche jamais aux équipes ni au score. Décale aussi en cascade tous les
+// matchs qui jouent après lui dans l'ordre déjà défini à l'ouverture de la
+// phase, cf. cascadeRetime/retimeContextFor : les matchs qui partagent le même
+// rang (même tour, ou même position séquentielle en classification3) gardent
+// tous la nouvelle heure entre eux, et chaque rang suivant est recalé d'un pas
+// de temps de set + temps de repos.
+window.editMatchTime=(id,curTime)=>{
+  openModal('🕒 Modifier l\'heure du match', `
+    <label class="field"><span>Nouvelle heure</span><input id="emtInput" type="time" value="${curTime||''}" autofocus onkeydown="if(event.key==='Enter')confirmEditMatchTime('${id}')"></label>
+    <p class="muted" style="font-size:12px;margin:8px 2px 0;line-height:1.4">Les matchs suivants seront automatiquement décalés en conséquence.</p>
+    <button class="btn" style="width:100%;margin-top:16px" onclick="confirmEditMatchTime('${id}')">Enregistrer</button>
+  `);
+};
+window.confirmEditMatchTime=async(id)=>{
+  const t=(document.getElementById('emtInput').value||'').trim();
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)){ toast('⚠️ Heure invalide — format attendu HH:MM'); return; }
+  closeModal();
+  const m=findMatchById(id);
+  if(!m){ toast('⚠️ Match introuvable'); return; }
+  const {list, per, hor, orderKeyFn}=retimeContextFor(m);
+  const updates=cascadeRetime(list, id, t, per, orderKeyFn);
+  try{
+    if(window.vboDb) await Promise.all(updates.map(u=>vboDb.setMatchTime(u.id, u.time).catch(e=>console.warn('Modif heure match:', e))));
+    toast(updates.length>1 ? `🕒 Heure mise à jour (${updates.length} matchs décalés, +${per} min/tour = ${hor.roundMinutes}+${hor.setupMinutes})` : '🕒 Heure du match mise à jour');
+  }catch(e){ console.warn('Modif heure match:', e); toast('⚠️ Enregistrement cloud échoué — réessayez'); }
+  const cur=navStack[navStack.length-1];
+  if(cur) render(cur.screen, cur.opts);
+};
+function bm(a, b, m, isNext){
   // Un set par colonne (la largeur --rw de .bracket réserve déjà la place pour
   // nSets scores) : afficher uniquement le dernier set cachait les précédents
   // une fois plusieurs sets saisis.
@@ -6050,8 +6572,16 @@ function bm(a, b, m){
   // toujours affiché en bas du cadre via refLine, jamais sur cette bannière.
   const oneGym=(state.config.gyms||1)===1;
   const locPart = (ci3 && !oneGym && ci3.gym) ? ' · '+ci3.gym : '';
-  const metaHtml = ci3 ? `<div class="bmMeta">🕒 ${ci3.time} · 🏟️ T${ci3.court}${locPart}</div>` : '';
-  if(!m || !m.id) return `<div class="bm">${metaHtml}${row(a,['–'])}${row(b,['–'])}</div>`;
+  // Un match déjà commencé/joué ne doit plus pouvoir être déplacé dans le temps
+  // (même garde que retimePersistedPhase2Schedule) — seul le bouton heure change,
+  // jamais le clic sur la carte elle-même (toujours la saisie du score).
+  const canEditTime = !!(m && m.id && m.status!=='done' && m.status!=='live');
+  const timeBtn=(time)=>canEditTime
+    ? `<button style="all:unset;cursor:pointer" onclick="event.stopPropagation();editMatchTime('${m.id}','${time||''}')" title="Modifier l'heure de ce match">🕒 ${time||'--:--'} ✏️</button>`
+    : `🕒 ${time}`;
+  const metaHtml = ci3 ? `<div class="bmMeta">${timeBtn(ci3.time)} · 🏟️ T${ci3.court}${locPart}</div>`
+    : (canEditTime ? `<div class="bmMeta">${timeBtn(m.time)}</div>` : '');
+  if(!m || !m.id) return `<div class="bm">${row(a,['–'])}${row(b,['–'])}</div>`;
   const played=matchSetsPlayed(m);
   const w=matchWinner(m);
   const icon=m.status==='done' ? '✏️' : '📝';
@@ -6061,8 +6591,14 @@ function bm(a, b, m){
   // ligne d'arbitre du corps de la carte — uniquement quand il y a un arbitre
   // à afficher, sinon pas de bandeau vide en bas.
   const refHtml = refLine(m) ? `<div class="bmRef">${refLine(m)}</div>` : '';
-  return `<div class="bm tap${m.status==='live'?' live':''}" onclick="openAdminScoreSheet('${m.id}')">
+  // Bannière "En cours"/"À suivre" : même présentation (contour + bandeau), en
+  // orange pour le match live, en bleu pour celui qui doit se jouer juste après
+  // (cf. nextFinalesMatchId) — pour que l'organisateur et les équipes sachent au
+  // premier coup d'œil quel match est en cours / lequel préparer, sans tout parcourir.
+  const statusHtml = m.status==='live' ? `<div class="bmNext bmLive">En cours</div>` : (isNext ? `<div class="bmNext">À suivre</div>` : '');
+  return `<div class="bm tap${m.status==='live'?' live':''}${isNext?' next':''}" onclick="openAdminScoreSheet('${m.id}')">
     ${metaHtml}
+    ${statusHtml}
     <div class="bmRows">${row(a, va, w==='a')}${row(b, vb, w==='b')}<span class="bmEdit">${icon}</span></div>
     ${refHtml}
   </div>`;
@@ -6724,6 +7260,7 @@ window.loadJoinedTournament=async (code,team)=>{
     state.config.name=data.name;
     state.config.partnerLogo1=data.partnerLogo1||null;
     state.config.partnerLogo2=data.partnerLogo2||null;
+    state.config.tvScrollSpeed=data.tvScrollSpeed||3;
     state.pools=data.pools||[];
     state.schedule=data.schedule||[];
     state.absentTeams=new Set(data.absentTeams||[]);
@@ -6986,7 +7523,7 @@ function matchCard(m,team,hi){
   const ci3=class3MatchInfo(m);
   const dispCourt=ci3?ci3.court:m.court, dispGym=ci3?ci3.gym:m.gym;
   return `<div class="match${m.status==='valid'?' done':''}"${hi?' style="border:2px solid var(--brand)"':''}>
-    <div class="meta"><span class="chip"${hi?' style="background:var(--brand-soft);color:var(--brand)"':''}>Tour ${m.round} · ${m.time}</span><span>T${dispCourt} · ${dispGym}</span>${badge}</div>
+    <div class="meta"><span class="chip"${hi?' style="background:var(--brand-soft);color:var(--brand)"':''}>${matchRoundTag(m)} · ${m.time}</span><span>T${dispCourt} · ${dispGym}</span>${badge}</div>
     <div class="teams"><span class="t">${m.a}${absentBadge(m.a)}</span>
       <span class="sc">${scoreSC(scObj)}</span>
       <span class="t right">${m.b}${absentBadge(m.b)}</span></div>
@@ -7002,7 +7539,7 @@ function refMatchCard(m){
   const ci3=class3MatchInfo(m);
   const dispCourt=ci3?ci3.court:m.court, dispGym=ci3?ci3.gym:m.gym;
   return `<div class="match">
-    <div class="meta"><span class="chip">Tour ${m.round} · ${m.time}</span><span>T${dispCourt} · ${dispGym}</span>${st}</div>
+    <div class="meta"><span class="chip">${matchRoundTag(m)} · ${m.time}</span><span>T${dispCourt} · ${dispGym}</span>${st}</div>
     <div class="teams"><span class="t">${m.a}${absentBadge(m.a)}</span>
       <span class="sc" style="color:var(--muted);font-weight:700">vs</span>
       <span class="t right">${m.b}${absentBadge(m.b)}</span></div>

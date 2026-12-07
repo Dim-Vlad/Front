@@ -18,12 +18,14 @@
 //    tournaments.loadStructure GET  ?tid=                -> {pools,schedule}|null
 //    matches.setScore      POST {id,sets}                -> {ok} (admin/référent)
 //    matches.setReferee    POST {id,refName}             -> {ok} (admin/référent)
+//    matches.setTime       POST {id,time}                -> {ok} (admin/référent)
 //    matches.submitCaptainScore POST {matchId,teamName,sets} (public) -> {status:pending|validated,...}
 //    matches.startMatch    POST {matchId,teamName} (public) -> {ok} (équipe/arbitre du match)
 //    matches.adminStartMatch POST {matchId}               -> {ok} (admin/référent)
 //    matches.conflicts     GET  ?tid=                    -> [rows] (admin/référent, type:conflict|waiting)
 //    matches.resolveConflict POST {matchId,pick|sets}    -> {ok} (admin/référent)
 //    tournaments.publicByCode  GET  ?code=&team= (public) -> {name,pools,schedule,myEntries}|null
+//    tournaments.setTvScrollSpeed POST {code,speed} (public) -> {success} (écran TV)
 //    teams.verifyPhone     POST {code,team,phone} (public) -> {ok,skip?} (jamais le numéro en clair)
 //    teams.directory       GET  ?tid=                    -> {teams:[{name,phone,captainName,pool}]} (admin/référent)
 //    referents.list        GET                           -> [rows]
@@ -788,6 +790,23 @@ switch ($action) {
     break;
   }
 
+  // Corrige l'heure d'un match déjà persisté suite à un changement d'horaire
+  // décidé après coup par l'organisation (cf. confirmPhaseSwitch côté front :
+  // retour à la phase précédente puis relance avec un nouvel horaire). Ne
+  // touche jamais au score/équipes — uniquement l'horaire affiché.
+  case 'matches.setTime': {
+    require_login();
+    $id = (string)field('id', '');
+    if (!is_uuid($id)) fail(400, "Match invalide.");
+    $st = db()->prepare("SELECT id FROM vbo_matches WHERE id = ?");
+    $st->execute([$id]);
+    if (!$st->fetch()) fail(404, "Match introuvable.");
+    $time = field('time', null);
+    db()->prepare("UPDATE vbo_matches SET scheduled_time = ? WHERE id = ?")->execute([$time, $id]);
+    ok(['ok' => true]);
+    break;
+  }
+
   // Double-saisie croisée des capitaines (public, sans authentification —
   // mêmes capitaines que tournaments.publicByCode, sans compte). Chaque
   // capitaine envoie son score ; on l'oriente dans le sens team_a/team_b du
@@ -1117,7 +1136,33 @@ switch ($action) {
     $timer = $t['timer_state'] !== null ? json_decode($t['timer_state'], true) : null;
     // Logos partenaires affichés de part et d'autre du QR code sur l'écran TV
     // (cf. l'étape 1 de création) : publics comme le reste de ce payload.
-    ok(['name' => $t['name'], 'pools' => $s['pools'], 'schedule' => $s['schedule'], 'absentTeams' => $s['absentTeams'] ?? [], 'myEntries' => $myEntries, 'timerConfig' => $timerConfig, 'timer' => $timer, 'partnerLogo1' => $cfg['partnerLogo1'] ?? null, 'partnerLogo2' => $cfg['partnerLogo2'] ?? null]);
+    ok(['name' => $t['name'], 'pools' => $s['pools'], 'schedule' => $s['schedule'], 'absentTeams' => $s['absentTeams'] ?? [], 'myEntries' => $myEntries, 'timerConfig' => $timerConfig, 'timer' => $timer, 'partnerLogo1' => $cfg['partnerLogo1'] ?? null, 'partnerLogo2' => $cfg['partnerLogo2'] ?? null, 'tvScrollSpeed' => $cfg['tvScrollSpeed'] ?? 3]);
+    break;
+  }
+
+  // Réglage de la vitesse de défilement depuis l'écran TV lui-même : cet écran est
+  // un affichage public (ouvert via ?tv=CODE, cf. buildTvUrl), jamais une session
+  // admin/référent connectée — contrairement à tournaments.save (require_login),
+  // ce point d'entrée ne vérifie donc aucune session, seulement le code du
+  // tournoi, comme tournaments.publicByCode. On ne touche qu'à la clé
+  // tvScrollSpeed de la config (lecture-fusion-écriture), jamais au reste, pour
+  // ne jamais écraser un réglage fait côté admin entre deux appels.
+  case 'tournaments.setTvScrollSpeed': {
+    $code = strtoupper(trim((string)field('code', '')));
+    if ($code === '') fail(400, "Code manquant.");
+    $speed = field('speed', null);
+    $allowed = [3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0];
+    if (!in_array((float)$speed, $allowed, true)) fail(400, "Vitesse invalide.");
+    $st = db()->prepare("SELECT id, status, config FROM vbo_tournaments WHERE join_code = ?");
+    $st->execute([$code]);
+    $t = $st->fetch();
+    if (!$t || $t['status'] !== 'live') fail(404, "Tournoi introuvable.");
+    $cfg = $t['config'] !== null ? json_decode($t['config'], true) : [];
+    if (!is_array($cfg)) $cfg = [];
+    $cfg['tvScrollSpeed'] = (float)$speed;
+    $up = db()->prepare("UPDATE vbo_tournaments SET config = ? WHERE id = ?");
+    $up->execute([json_encode($cfg), $t['id']]);
+    ok(['success' => true]);
     break;
   }
 
