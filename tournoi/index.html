@@ -752,6 +752,7 @@ window.api = (function(){
     verifyCaptainPhone:(code,team,phone)=> call('teams.verifyPhone', {body:{code,team,phone}}),
     teamsDirectory: (tid)=>            call('teams.directory',       {query:{tid}}),
     setTeamPresent: (tid,name,present)=> call('teams.setPresent',     {body:{tid,name,present}}),
+    setTeamCheckedIn:(tid,name,checkedIn)=> call('teams.setCheckedIn', {body:{tid,name,checkedIn}}),
     listReferents:  ()=>               call('referents.list'),
     createReferent: (name,email,password)=> call('referents.create',   {body:{name,email,password}}),
     setReferentStatus:(id,status)=>    call('referents.setStatus',     {body:{id,status}}),
@@ -849,6 +850,10 @@ window.sb = { _ovh:true };
     async setTeamPresent(tid, name, present){
       if(!isUuid(tid)) return;
       await api.setTeamPresent(tid, name, !!present);
+    },
+    async setTeamCheckedIn(tid, name, checkedIn){
+      if(!isUuid(tid)) return;
+      await api.setTeamCheckedIn(tid, name, !!checkedIn);
     },
     async remove(id){
       if(!isUuid(id)) return;
@@ -6679,16 +6684,23 @@ screens.teamsDirectory = ()=>{
     return;
   }
   const list=state._directory||[];
+  const checkedInCount=list.filter(t=>+t.checkedIn===1).length;
   host.innerHTML=`<div style="padding:0">
     <div class="card" style="background:var(--brand-soft);border:none;margin-bottom:14px">
-      <small class="muted">📇 Coordonnées des capitaines, réservées à l'organisation — à utiliser en cas de besoin de les contacter.<br>Le bouton à droite de chaque équipe marque une équipe absente/forfait le jour J : un badge "Forfait" s'affiche alors partout (planning, poules, classements, bracket) à titre indicatif — cela n'a aucun effet sur les scores. Pour l'éliminer sportivement, saisissez-lui un score via l'écran de saisie habituel.</small>
+      <small class="muted">📇 Coordonnées des capitaines, réservées à l'organisation — à utiliser en cas de besoin de les contacter.<br>✅ <b>Pointage</b> : à cocher quand l'équipe est arrivée sur place — visible uniquement ici, aucun effet ailleurs.<br>Le bouton rouge/vert marque une équipe absente/forfait le jour J : un badge "Forfait" s'affiche alors partout (planning, poules, classements, bracket) à titre indicatif — cela n'a aucun effet sur les scores. Pour l'éliminer sportivement, saisissez-lui un score via l'écran de saisie habituel.</small>
     </div>
+    ${list.length?`<div style="margin-bottom:12px;font-size:14px"><b id="directoryCheckinCount">${checkedInCount}/${list.length}</b> équipe${list.length>1?'s':''} pointée${list.length>1?'s':''}</div>`:''}
     ${list.length?`<div class="search-pill" style="margin-top:0"><span class="search-ic">🔍</span><input placeholder="Rechercher une équipe…" oninput="filterDirectory(this.value)" autofocus></div>`:''}
     <div id="directoryList" style="margin-top:${list.length?'12px':'0'}"></div>
   </div>`;
   renderDirectoryList('');
 };
 window.filterDirectory=(q)=>{ renderDirectoryList(q); };
+function updateDirectoryCheckinCount(){
+  const el=document.getElementById('directoryCheckinCount'); if(!el) return;
+  const all=state._directory||[];
+  el.textContent=`${all.filter(t=>+t.checkedIn===1).length}/${all.length}`;
+}
 function renderDirectoryList(q){
   state._directoryQuery=q||'';
   const all=state._directory||[];
@@ -6696,13 +6708,22 @@ function renderDirectoryList(q){
   const list=q?all.filter(t=>t.name.toLowerCase().includes(ql)||(t.captainName||'').toLowerCase().includes(ql)):all;
   const elList=document.getElementById('directoryList');
   if(!elList) return;
-  elList.innerHTML=list.length?list.map(t=>{ const esc=t.name.replace(/'/g,"\\'"); const absent=isTeamAbsent(t.name);
-    return `<div class="list-item" style="background:var(--surface)">
+  elList.innerHTML=list.length?list.map(t=>{ const esc=t.name.replace(/'/g,"\\'"); const absent=isTeamAbsent(t.name); const checkedIn=+t.checkedIn===1;
+    return `<div class="list-item" style="background:var(--surface);flex-wrap:wrap;row-gap:10px">
       <span class="ic">🏐</span>
       <span style="min-width:0;flex:1"><b${absent?' style="text-decoration:line-through;opacity:.6"':''}>${t.name}</b>${absentBadge(t.name)}<small>${[t.pool?('Poule '+t.pool):'', t.captainName?('Capitaine : '+escHtml(formatCaptainDisplay(t.captainName))):''].filter(Boolean).join(' - ')||'—'}</small></span>
       ${t.phone?`<a href="tel:${String(t.phone).replace(/\s+/g,'')}" class="btn sm" style="margin-left:auto;flex:none;text-decoration:none">📞 <span style="text-decoration:underline">${formatPhoneFr(t.phone)}</span></a>`
         :`<small class="muted" style="margin-left:auto;flex:none">Non renseigné</small>`}
-      <button class="sw${absent?'':' on'}" style="margin-left:8px;flex:none" title="${absent?'Absente — cliquer pour marquer présente':'Présente — cliquer pour marquer absente'}" onclick="toggleDirectoryPresent('${esc}')"></button>
+      <div style="width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding-left:54px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <button class="sw${absent?'':' on'}" title="${absent?'Absente — cliquer pour marquer présente':'Présente — cliquer pour marquer absente'}" onclick="toggleDirectoryPresent('${esc}')"></button>
+          <small><span style="font-weight:${absent?'400':'700'};color:${absent?'var(--muted)':'var(--ok)'}">Présente</span><span style="color:var(--muted)">/</span><span style="font-weight:${absent?'700':'400'};color:${absent?'var(--danger)':'var(--muted)'}">Forfait</span></small>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <button class="sw${checkedIn?' on':''}" title="${checkedIn?'Arrivée — cliquer pour annuler le pointage':'Pas encore arrivée — cliquer pour pointer'}" onclick="toggleDirectoryCheckedIn('${esc}')"></button>
+          <small style="font-weight:700;color:${checkedIn?'var(--ok)':'var(--muted)'}">${checkedIn?'✅ Arrivée':'⏳ Pas encore arrivée'}</small>
+        </div>
+      </div>
     </div>`;
   }).join(''):`<div class="empty">📇<p>${all.length?'Aucune équipe trouvée':'Aucune équipe.'}</p></div>`;
 }
@@ -6724,6 +6745,25 @@ window.toggleDirectoryPresent=(name)=>{
     entry.present=prevEntryPresent;
     if(wasAbsent) state.absentTeams.add(name); else state.absentTeams.delete(name);
     renderDirectoryList(state._directoryQuery||'');
+    toast('⚠️ Mise à jour échouée — réessayez');
+  });
+};
+// Pointage d'arrivée : volontairement distinct du forfait/absence (pas de Set
+// global comme absentTeams) — ne doit déclencher aucun badge ailleurs dans
+// l'appli (planning/TV/classements/bracket), donc purement local à cet écran.
+window.toggleDirectoryCheckedIn=(name)=>{
+  const tid=state._directoryTid; if(!tid) return;
+  const entry=(state._directory||[]).find(t=>t.name===name); if(!entry) return;
+  const prevCheckedIn=entry.checkedIn;
+  const nextCheckedIn=+entry.checkedIn===1?0:1;
+  entry.checkedIn=nextCheckedIn;
+  renderDirectoryList(state._directoryQuery||'');
+  updateDirectoryCheckinCount();
+  vboDb.setTeamCheckedIn(tid, name, !!nextCheckedIn).catch(e=>{
+    console.warn('Pointage équipe:', e);
+    entry.checkedIn=prevCheckedIn;
+    renderDirectoryList(state._directoryQuery||'');
+    updateDirectoryCheckinCount();
     toast('⚠️ Mise à jour échouée — réessayez');
   });
 };

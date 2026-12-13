@@ -27,7 +27,9 @@
 //    tournaments.publicByCode  GET  ?code=&team= (public) -> {name,pools,schedule,myEntries}|null
 //    tournaments.setTvScrollSpeed POST {code,speed} (public) -> {success} (écran TV)
 //    teams.verifyPhone     POST {code,team,phone} (public) -> {ok,skip?} (jamais le numéro en clair)
-//    teams.directory       GET  ?tid=                    -> {teams:[{name,phone,captainName,pool}]} (admin/référent)
+//    teams.directory       GET  ?tid=                    -> {teams:[{name,phone,present,checkedIn,captainName,pool}]} (admin/référent)
+//    teams.setPresent      POST {tid,name,present}       -> {ok} (admin/référent)
+//    teams.setCheckedIn    POST {tid,name,checkedIn}     -> {ok} (admin/référent) — pointage d'arrivée
 //    referents.list        GET                           -> [rows]
 //    referents.create      POST {name,email,password}    -> {ok,id,email,name}
 //    organizers.list       GET                           -> [rows]
@@ -224,6 +226,22 @@ function ensure_team_present_column(PDO $pdo): void {
                         AND column_name = 'present'");
   if ((int)$st->fetchColumn() === 0) {
     $pdo->exec("ALTER TABLE vbo_teams ADD COLUMN present TINYINT(1) NOT NULL DEFAULT 1");
+  }
+  $done = true;
+}
+
+// Pointage d'arrivée le jour du tournoi (cf. teams.setCheckedIn) — volontairement
+// distinct de `present` (forfait) : ne déclenche aucun badge "Forfait" sur le
+// planning/TV/classements/bracket, uniquement visible dans le répertoire des
+// capitaines. Défaut non pointée (0), y compris pour les équipes déjà existantes.
+function ensure_team_checkin_column(PDO $pdo): void {
+  static $done = false;
+  if ($done) return;
+  $st = $pdo->query("SELECT COUNT(*) FROM information_schema.columns
+                      WHERE table_schema = DATABASE() AND table_name = 'vbo_teams'
+                        AND column_name = 'checked_in'");
+  if ((int)$st->fetchColumn() === 0) {
+    $pdo->exec("ALTER TABLE vbo_teams ADD COLUMN checked_in TINYINT(1) NOT NULL DEFAULT 0");
   }
   $done = true;
 }
@@ -469,6 +487,19 @@ switch ($action) {
     ensure_team_present_column($pdo);
     $st = $pdo->prepare("UPDATE vbo_teams SET present = ? WHERE tournament_id = ? AND name = ?");
     $st->execute([field('present') ? 1 : 0, $tid, $name]);
+    ok();
+    break;
+  }
+
+  case 'teams.setCheckedIn': {
+    require_login();
+    $tid = (string)field('tid', '');
+    $name = (string)field('name', '');
+    if (!is_uuid($tid) || $name === '') { ok(); break; }
+    $pdo = db();
+    ensure_team_checkin_column($pdo);
+    $st = $pdo->prepare("UPDATE vbo_teams SET checked_in = ? WHERE tournament_id = ? AND name = ?");
+    $st->execute([field('checkedIn') ? 1 : 0, $tid, $name]);
     ok();
     break;
   }
@@ -1202,7 +1233,8 @@ switch ($action) {
     ensure_team_phone_column($pdo);
     ensure_team_present_column($pdo);
     ensure_team_captain_name_column($pdo);
-    $st = $pdo->prepare("SELECT t.name AS name, t.phone AS phone, t.present AS present, t.captain_name AS captainName, p.letter AS pool
+    ensure_team_checkin_column($pdo);
+    $st = $pdo->prepare("SELECT t.name AS name, t.phone AS phone, t.present AS present, t.checked_in AS checkedIn, t.captain_name AS captainName, p.letter AS pool
                          FROM vbo_teams t
                          LEFT JOIN vbo_pool_teams pt ON pt.team_id = t.id
                          LEFT JOIN vbo_pools p ON p.id = pt.pool_id AND p.phase = 'brassage'
